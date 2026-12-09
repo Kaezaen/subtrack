@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist/
+coverage/
+.vite/
+.vercel/
+playwright-report/
+test-results/
