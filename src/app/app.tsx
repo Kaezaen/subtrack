@@ -1,32 +1,60 @@
-import { NavLink, Outlet } from "react-router"
-import { Separator } from "@/components/ui/separator"
+import { useEffect, useState } from "react"
+import { Outlet, useMatches } from "react-router"
+import * as z from "zod/mini"
+import { AppHeader } from "@/app/app-header"
+import { AppSidebar } from "@/app/app-sidebar"
+import { ThemeProvider } from "@/app/theme"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import {
+  readAppearancePreference,
+  saveAppearancePreference,
+} from "@/lib/appearance-storage"
 
-type AppProps = {
-  pages: readonly { path: string; title: string }[]
-}
+const sidebarKey = "subtrack:sidebar-collapsed"
+const sidebarPreferenceSchema = z.enum(["true", "false"])
 
-export function App({ pages }: AppProps) {
+export function AppShell() {
+  const [collapsed, setCollapsed] = useState(
+    () =>
+      sidebarPreferenceSchema.safeParse(readAppearancePreference(sidebarKey))
+        .data === "true",
+  )
+  const currentPage = useMatches().at(-1)?.handle
+  const title = typeof currentPage === "string" ? currentPage : "Subtrack"
+
+  useEffect(() => {
+    document.title = title === "Subtrack" ? title : title + " | Subtrack"
+  }, [title])
+
+  function toggleSidebar() {
+    const next = !collapsed
+    setCollapsed(next)
+    saveAppearancePreference(sidebarKey, String(next))
+  }
+
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6">
-      <header className="flex flex-col gap-3 py-4">
-        <p className="text-lg font-semibold">Subtrack</p>
-        <nav aria-label="Main navigation" className="flex flex-wrap gap-1">
-          {pages.map(({ path, title }) => (
-            <NavLink
-              key={path}
-              to={path}
-              end
-              className="rounded-md px-3 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
+    <ThemeProvider>
+      <TooltipProvider delayDuration={200}>
+        <a
+          href="#main-content"
+          className="sr-only z-60 rounded-md border border-input bg-card px-4 py-2 text-sm font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          Skip to content
+        </a>
+        <div className="app-shell" data-sidebar-collapsed={collapsed}>
+          <AppSidebar collapsed={collapsed} onToggle={toggleSidebar} />
+          <div className="min-w-0">
+            <AppHeader title={title} />
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="page-inset page-content"
             >
-              {title}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
-      <Separator />
-      <main className="py-8">
-        <Outlet />
-      </main>
-    </div>
+              <Outlet />
+            </main>
+          </div>
+        </div>
+      </TooltipProvider>
+    </ThemeProvider>
   )
 }

@@ -2,9 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Know what you pay. Control what you spend. Subtrack is a privacy-first subscription manager."
+    />
+    <meta name="theme-color" content="#F9F8F6" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Subtrack</title>
+    <script>
+      // Keep the allowed values and canvas colors in sync with src/app/theme.tsx.
+      let subtrackTheme
+      try {
+        subtrackTheme = localStorage.getItem("subtrack:theme")
+      } catch {}
+      const subtrackDark =
+        subtrackTheme === "dark" ||
+        (subtrackTheme !== "light" &&
+          window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+      if (subtrackDark) {
+        document.documentElement.classList.add("dark")
+        document.querySelector('meta[name="theme-color"]').content = "#141715"
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

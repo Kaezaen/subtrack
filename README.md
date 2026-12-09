@@ -6,21 +6,21 @@ Subtrack is a privacy-first subscription manager for tracking recurring expenses
 
 ## Development status
 
-Phase 02 is complete. The scaffold includes an application shell, placeholder pages for Dashboard, Subscriptions, Calendar, Analytics, and Settings, a local development workflow, smoke tests, and configuration for GitHub Actions and static Vercel hosting.
+Phase 03 is complete. The app includes a design system, a collapsible desktop sidebar, a mobile navigation drawer, placeholder pages for Overview, Subscriptions, Calendar, and Analytics, and a functional appearance section in Settings. Light, Dark, and System themes and the sidebar preference are saved locally when browser storage is available.
 
 ### Planned features
 
 - Create, search, filter, sort, and manage recurring subscriptions.
 - View estimated monthly and annual spending, including category breakdowns.
 - Browse a billing calendar and see payments coming up in the next 7 and 30 days.
-- Configure currency conversion rates and light, dark, or system appearance.
+- Configure the base currency and manual conversion rates.
 - Export a JSON backup, restore validated data, and reset local data after confirmation.
 
 ## Technology and architecture
 
-Runtime foundation: React, React Router, Vite, strict TypeScript, Tailwind CSS, shadcn/ui, and Lucide React. Tooling: pnpm, ESLint, Prettier, Vitest, React Testing Library, jest-dom, and jsdom.
+Runtime foundation: React, React Router, Vite, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, and self-hosted Geist Variable. Tooling: pnpm, ESLint, Prettier, Vitest, React Testing Library, jest-dom, and jsdom.
 
-The client-side SPA is organized by feature. Planned feature dependencies include Zustand, Zod, date-fns, Recharts, and Motion. Pure domain functions will handle billing and spending. Browser `localStorage` will hold a validated, versioned data snapshot.
+The client-side SPA is organized by feature. Zod Mini validates local appearance preferences. Planned feature dependencies include Zustand, date-fns, Recharts, and Motion. Pure domain functions will handle billing and spending. Browser `localStorage` will hold a validated, versioned data snapshot.
 
 ## Getting started
 
@@ -40,7 +40,7 @@ Open [http://localhost:5173](http://localhost:5173) or the address Vite prints i
 | `pnpm format:check` | Check formatting                   |
 | `pnpm lint`         | Run ESLint                         |
 | `pnpm typecheck`    | Check TypeScript without emitting  |
-| `pnpm test`         | Run smoke tests once               |
+| `pnpm test`         | Run application tests once         |
 | `pnpm test:watch`   | Run Vitest in watch mode           |
 | `pnpm build`        | Check types and build into `dist/` |
 | `pnpm preview`      | Serve the production build locally |
@@ -51,14 +51,14 @@ Open [http://localhost:5173](http://localhost:5173) or the address Vite prints i
 .github/workflows/  GitHub Actions verification
 docs/               Requirements, architecture, design direction, and roadmap
 public/             Static assets
-src/app/            Application shell, routes, and temporary pages
+src/app/            Application shell, routes, and appearance controls
+src/components/     Shared brand and layout components
 src/components/ui/  Shared shadcn/ui primitives
+src/features/      Overview and Settings
 src/lib/            Shared utility code
-src/styles/         Tailwind CSS and provisional theme variables
-tests/              Test setup and application smoke tests
+src/styles/         Tailwind CSS, typography, and semantic tokens
+tests/              Application and appearance tests
 ```
-
-Feature directories will be added as their implementation starts.
 
 ## Privacy limitations
 
@@ -66,4 +66,4 @@ Future subscription data will be specific to the browser profile and site origin
 
 ## License
 
-[MIT](LICENSE)
+The application uses the [MIT License](LICENSE). Geist is distributed under the [SIL Open Font License 1.1](public/licenses/geist-OFL.txt).

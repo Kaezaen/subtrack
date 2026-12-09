@@ -6,6 +6,14 @@ Subtrack is a React and Vite SPA built with strict TypeScript. React Router uses
 
 Tailwind CSS v4 uses the Vite integration. shadcn/ui supplies locally generated Radix-based primitives with CSS variables, and Lucide React supplies icons. Vitest, jsdom, React Testing Library, and jest-dom verify the scaffold. ESLint and Prettier run independently.
 
+## Application shell and appearance
+
+The root route renders `AppShell` and its nested outlet. Route metadata supplies the header and browser title. Desktop and mobile navigation use the same route definitions. The desktop sidebar can collapse to an icon rail, and a modal Sheet provides navigation below 1024 px.
+
+`ThemeProvider` owns the Light, Dark, or System preference. The header menu and Settings radio group write the same value to `subtrack:theme`. The document head reads that key against a small allowlist and applies the initial theme before application code loads. At runtime Zod Mini validates the two persisted appearance preferences. React keeps the color scheme and browser theme color current and follows operating-system changes in System mode. Storage access failure falls back to the system theme at startup, and controls still work for the session. Sidebar collapse is a separate preference at `subtrack:sidebar-collapsed`.
+
+When the versioned settings store is implemented, initialize its theme from the validated appearance key when the snapshot has no saved theme. Keep the lightweight key as the pre-paint mirror and update it when the store changes theme. Keep sidebar layout outside the subscription snapshot.
+
 ## Module boundaries
 
 `src/app/` owns the routes and shell. `src/components/ui/` holds shared primitives, `src/lib/` holds small shared helpers, and `src/styles/` holds application CSS. As functionality is implemented, page code moves into `src/features/`, pure rules into `src/domain/`, Zustand into `src/state/`, and persistence into `src/storage/`.
@@ -47,4 +55,4 @@ Annualize native prices with factors of 52, 12, 4, and 1 for weekly, monthly, qu
 
 ## Privacy boundaries
 
-Keep subscription data on the device. Do not add backends, authentication, network data transport, analytics, telemetry, tracking assets, or payment processing. Assets such as icons and future fonts are served locally. The application accepts no dedicated fields for financial credentials. Browser storage is tied to the site origin and profile, and JSON export is the portability mechanism.
+Keep subscription data on the device. Do not add backends, authentication, network data transport, analytics, telemetry, tracking assets, or payment processing. Icons and Geist are served locally. The application accepts no dedicated fields for financial credentials. Browser storage is tied to the site origin and profile, and JSON export is the portability mechanism.

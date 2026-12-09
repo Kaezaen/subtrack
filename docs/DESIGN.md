@@ -1,15 +1,75 @@
-# Subtrack design direction
+# Subtrack design system
 
-This preliminary direction guides Phase 03. The Phase 02 scaffold uses a temporary shell and neutral shadcn/ui defaults.
+## Identity and visual direction
 
-## Principles
+The product name is Subtrack. The wordmark is **subtrack.** in semibold Geist with a primary-colored period. The mark uses two returning strokes to suggest a recurring payment. It appears in the shell and the local SVG favicon. The application description uses the tagline “Know what you pay. Control what you spend.”
 
-- Combine Modern Swiss typography and minimalist editorial layouts with the clarity of a premium personal finance dashboard.
-- Give figures and due dates a clear visual hierarchy. Use strong typography, tabular numerals, generous whitespace, and subtle borders.
-- Start from warm neutrals and a restrained accent. Provide responsive desktop and mobile layouts and light, dark, and system themes.
-- Use accessible primitives, semantic navigation, visible keyboard focus, and alternatives to color-only or chart-only information.
-- Keep motion subtle and purposeful. Use natural spring motion where it aids interaction and respect `prefers-reduced-motion`.
+The layout follows Modern Swiss and financial editorial conventions. Use flush-left type, repeatable grids, thin dividers, and clear distinctions between the canvas and grouped data. The Overview groups its metrics on one ledger-like surface. Unavailable values use a dash with an accessible “Unavailable” label.
 
-## Pending Phase 03
+## Color and semantic tokens
 
-Finalize design tokens, colors and contrast, typography and font assets, responsive layouts, navigation, and component specifications in Phase 03. Geist is the initial typeface candidate and should be served locally if selected.
+Choose semantic variables for both modes. The provided palette is the base for the canvas, surfaces, type, border, and primary accent.
+
+| CSS token                  | Light     | Dark      | Usage                                         |
+| -------------------------- | --------- | --------- | --------------------------------------------- |
+| `--background`             | `#F9F8F6` | `#141715` | App canvas, header, and browser theme color   |
+| `--foreground`             | `#18181B` | `#F4F3EF` | Headings and standard text                    |
+| `--card`                   | `#FFFFFF` | `#1D211E` | Content panels                                |
+| `--primary`                | `#426C59` | `#A3C9B3` | Brand surface, key icons, selected boundaries |
+| `--primary-foreground`     | `#FFFFFF` | `#16261D` | Text and marks on primary                     |
+| `--secondary`              | `#ECE6DF` | `#2C3530` | Neutral control states                        |
+| `--secondary-foreground`   | `#302B26` | `#F4F3EF` | Text on secondary                             |
+| `--muted`                  | `#EFE9E3` | `#292F2B` | Hover and subdued surfaces                    |
+| `--muted-foreground`       | `#5E5954` | `#B3BAB1` | Secondary text on neutral surfaces            |
+| `--accent`                 | `#E3EBE5` | `#2B3B32` | Selected navigation and icon tiles            |
+| `--accent-foreground`      | `#284B3C` | `#D1E6D8` | Text and icons on accent                      |
+| `--destructive`            | `#9A352E` | `#FF9E93` | Destructive action and error emphasis         |
+| `--destructive-foreground` | `#FFFFFF` | `#44130D` | Text on a filled destructive surface          |
+| `--border`                 | `#D9CFC7` | `#363E38` | Decorative separation                         |
+| `--input`                  | `#827569` | `#718176` | Stronger boundary for interactive controls    |
+| `--sidebar`                | `#F3EFEA` | `#191D1A` | Desktop sidebar and mobile drawer             |
+| `--success`                | `#37664D` | `#A3C9B3` | Success emphasis                              |
+| `--warning`                | `#805313` | `#F0C27B` | Warning emphasis                              |
+| `--information`            | `#345B83` | `#A1C8EE` | Information emphasis                          |
+
+`--ring` aliases primary. Card, popover, and sidebar foregrounds alias foreground. Popover aliases card. Sidebar accent, accent foreground, and border alias the corresponding surface tokens.
+
+The reserved chart palette uses `--chart-1` through `--chart-5` in this order: green, blue, ochre, mauve, and slate. Light values are `#426C59`, `#496491`, `#8B5E3C`, `#8B5367`, and `#5E6A6D`. Dark values are `#A3C9B3`, `#9AB8E4`, `#DEB08D`, `#DCA2B3`, and `#A8BDC0`. Provide text or shapes alongside color when charts and statuses are implemented.
+
+## Typography
+
+Use self-hosted Geist Variable with system UI fallbacks and `font-display: swap`. The Phase 03 build emits the Latin subset. The [Geist license](../public/licenses/geist-OFL.txt) ships with the static site.
+
+| Role              | Size     | Line height |
+| ----------------- | -------- | ----------- |
+| Display           | 36–48 px | 1.1         |
+| Page title        | 30–40 px | 1.12        |
+| Section heading   | 20 px    | 1.4         |
+| Component heading | 16 px    | 1.5         |
+| Body              | 15 px    | 1.6         |
+| Small text        | 14 px    | 1.5         |
+| Caption           | 12 px    | 1.5         |
+| Financial values  | 28–36 px | 1.1         |
+
+Use tabular numerals for amounts, dates, statistics, and alignable values. Keep long descriptions on a readable measure and balance headings without forcing a single line.
+
+## Layout, spacing, and motion
+
+- Use a 4 px spacing grid. Page gutters are 16 px on phones, 24 px on tablets, and 32–48 px at desktop widths. Panels use 16, 20, or 24 px padding. Component corners use 6, 8, 10, or 12 px radii. Standard dividers are 1 px.
+- The content column is capped at 1280 px and the header uses the same gutters. At 1024 px and wider, use the 240 px desktop sidebar or its 72 px icon rail. Below 1024 px, open the mobile drawer from the header. Its full labels preserve readability at 320 px. It honors safe areas and supports a scrollable navigation region.
+- Use borders on static surfaces and reserve soft elevation for overlays. State changes use a 120 ms token. Sidebar and drawer motion use the 200 ms shell token and an ease-out curve. Reduced motion disables those movements without changing how controls work.
+- Use a 2 px focus outline, separated by 3 px from the control, and visible selection cues beyond color. Keep primary phone controls at least 44 px high. A skip link targets the main landmark. Drawer dismissal restores focus to its trigger, and drawer navigation moves focus to the new main content.
+
+## Shared components
+
+| Component                                              | Role                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `AppShell`, `AppHeader`                                | Responsive frame, page context, theme control, and route outlet          |
+| `AppSidebar`, `MobileNavigation`, `NavigationLink`     | One navigation definition, with a desktop rail and a modal mobile drawer |
+| `PageHeader`                                           | Page title, optional description, actions, and supporting information    |
+| `BrandMark`                                            | Theme-aware recurring-payment mark                                       |
+| `ThemeSelector`, `ThemeRadioGroup`                     | Header menu and appearance form bound to the same preference             |
+| `EmptyState`, `MetricCard`                             | Status and unavailable-metric layouts for this phase                     |
+| Button, Card, Separator, Sheet, Dropdown Menu, Tooltip | shadcn/ui primitives for surfaces, controls, and overlays                |
+
+The not-found page uses the shared page header and empty state with a link to Overview. Additional domain states and status badges can be defined when there is real data to display.
