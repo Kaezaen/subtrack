@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { Outlet, useMatches } from "react-router"
 import * as z from "zod/mini"
 import { AppHeader } from "@/app/app-header"
@@ -12,6 +12,9 @@ import {
 
 const sidebarKey = "subtrack:sidebar-collapsed"
 const sidebarPreferenceSchema = z.enum(["true", "false"])
+const DomainStorageNotice = lazy(async () => ({
+  default: (await import("@/app/domain-storage-notice")).DomainStorageNotice,
+}))
 
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(
@@ -50,6 +53,9 @@ export function AppShell() {
               tabIndex={-1}
               className="page-inset page-content"
             >
+              <Suspense fallback={null}>
+                <DomainStorageNotice />
+              </Suspense>
               <Outlet />
             </main>
           </div>

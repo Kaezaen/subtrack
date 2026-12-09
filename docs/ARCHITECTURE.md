@@ -4,55 +4,69 @@
 
 Subtrack is a React and Vite SPA built with strict TypeScript. React Router uses browser history for five pages and an application-level not-found route. Vercel serves the static build with a rewrite to `index.html` for nested routes. Its install and build commands use Corepack to select the pnpm release pinned in `package.json`.
 
-Tailwind CSS v4 uses the Vite integration. shadcn/ui supplies locally generated Radix-based primitives with CSS variables, and Lucide React supplies icons. Vitest, jsdom, React Testing Library, and jest-dom verify the scaffold. ESLint and Prettier run independently.
+Tailwind CSS v4 uses the Vite integration. shadcn/ui supplies local Radix-based primitives with CSS variables, and Lucide React supplies icons. Vitest, jsdom, and React Testing Library cover domain and application behavior.
 
 ## Application shell and appearance
 
-The root route renders `AppShell` and its nested outlet. Route metadata supplies the header and browser title. Desktop and mobile navigation use the same route definitions. The desktop sidebar can collapse to an icon rail, and a modal Sheet provides navigation below 1024 px.
+The root route renders `AppShell` and its nested outlet. Route metadata supplies the header and browser title. The desktop sidebar can collapse to an icon rail. A modal Sheet provides navigation below 1024 px.
 
-`ThemeProvider` owns the Light, Dark, or System preference. The header menu and Settings radio group write the same value to `subtrack:theme`. The document head reads that key against a small allowlist and applies the initial theme before application code loads. At runtime Zod Mini validates the two persisted appearance preferences. React keeps the color scheme and browser theme color current and follows operating-system changes in System mode. Storage access failure falls back to the system theme at startup, and controls still work for the session. Sidebar collapse is a separate preference at `subtrack:sidebar-collapsed`.
+`ThemeProvider` owns Light, Dark, and System. Its controls write `subtrack:theme`, the document head applies the initial theme, and React follows operating-system changes in System mode. Sidebar collapse uses `subtrack:sidebar-collapsed`. The domain snapshot contains currency preferences. Domain initialization, replacement, and reset leave the appearance keys untouched.
 
-When the versioned settings store is implemented, initialize its theme from the validated appearance key when the snapshot has no saved theme. Keep the lightweight key as the pre-paint mirror and update it when the store changes theme. Keep sidebar layout outside the subscription snapshot.
+The storage notice initializes the browser domain store when the shell opens. It renders only when attention is needed and subscribes to persistence status. The placeholder pages retain their Phase 03 behavior.
 
 ## Module boundaries
 
-`src/app/` owns the routes and shell. `src/components/ui/` holds shared primitives, `src/lib/` holds small shared helpers, and `src/styles/` holds application CSS. As functionality is implemented, page code moves into `src/features/`, pure rules into `src/domain/`, Zustand into `src/state/`, and persistence into `src/storage/`.
+| Location                                   | Responsibility                                                                               |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `src/app/`                                 | Routes, shell, appearance controls, and storage status                                       |
+| `src/components/` and `src/components/ui/` | Shared and shadcn/ui primitives                                                              |
+| `src/features/`                            | Overview and Settings pages                                                                  |
+| `src/domain/`                              | Zod schemas, currency and category defaults, and pure billing, money, and spending functions |
+| `src/state/`                               | Zustand store, browser instance, and selectors                                               |
+| `src/storage/`                             | Versioned LocalStorage adapter, exact JSON number validation, and write coordination         |
+| `src/lib/` and `src/styles/`               | Shared utilities and appearance styles                                                       |
 
-## Proposed data models
+## Domain records and validation
 
-| Type                 | Fields and constraints                                                                                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Subscription`       | `id`, `serviceName`, `price`, `frequency`, `firstBillingDate`, `category`, `paymentMethodLabel`, `status`, `websiteUrl?`, `notes?`.                              |
-| `Money`              | `currency` is a supported currency code. `amountMinor` is a canonical non-negative integer string using that currency's minor unit.                              |
-| `BillingFrequency`   | `weekly`, `monthly`, `quarterly`, `yearly`.                                                                                                                      |
-| `SubscriptionStatus` | `active`, `paused`, `cancelled`. New records default to `active`.                                                                                                |
-| `LocalDate`          | Valid calendar date encoded as `YYYY-MM-DD`. `firstBillingDate` is the recurrence anchor.                                                                        |
-| `BillingOccurrence`  | Derived `subscriptionId`, `date`, and `price`. `nextBillingDate` is a derived read-only field.                                                                   |
-| `Settings`           | `baseCurrency` (default `IDR`), `theme` (default `system`), and `exchangeRates` (a partial mapping from source currency codes to positive decimal rate strings). |
-| `AppSnapshot`        | `schemaVersion: 1`, `subscriptions`, and `settings`. This is the initial storage and JSON backup shape.                                                          |
+| Model                     | Fields and behavior                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Subscription`            | `id`, `name`, `amountMinor`, `currency`, `billingFrequency`, `firstBillingDate`, `categoryId`, `status`, `createdAt`, `updatedAt`, optional `paymentMethod`, `websiteUrl`, `notes`, and `color`. |
+| `SubscriptionCreateInput` | Writable subscription fields. Status defaults to `active`. The store generates UUID and timestamps.                                                                                              |
+| `SubscriptionUpdateInput` | A partial update to writable fields. Set optional metadata to `null` to remove it. A currency change across different fraction digits requires a new minor-unit amount.                          |
+| `Category`                | A slug ID, name, six-digit hex color, and supported local icon identifier. The ten built-in categories range from Entertainment through Other.                                                   |
+| `ApplicationSettings`     | Base currency, default `IDR`, and a mapping of source currencies to positive decimal rate strings.                                                                                               |
+| `DomainSnapshot`          | `schemaVersion: 1`, subscriptions, categories, and application settings.                                                                                                                         |
 
-Zod schemas validate forms, stored snapshots, and imported files. Validate dates as real calendar dates, reject duplicate IDs, and constrain optional URLs to HTTP or HTTPS without embedded credentials. Payment methods are labels. Form and import validation reject recognizable full card numbers.
+Zod Mini validates inputs, stored JSON, and replacements. The snapshot rejects duplicate IDs and category references outside the snapshot. Subscription UUIDs are canonicalized to lowercase. The store prefers `crypto.randomUUID()` with a secure random-byte fallback. Timestamps accept ISO offsets and at most millisecond precision. Generated timestamps use UTC ISO strings, and updates preserve `createdAt` and keep `updatedAt` nondecreasing.
+
+Names are trimmed and accept 1–120 characters. Category names use 1–60, payment method labels 1–80, notes up to 1000, and optional URLs up to 2048 characters. Allow HTTP and HTTPS URLs with a host. Reject embedded URL credentials and recognizable full card numbers in text fields or decoded URLs. Use payment method labels only. The snapshot supports up to 2000 subscriptions and 100 categories. Rate strings support up to 12 integer and 12 fractional digits. Billing dates must be valid Gregorian dates in years 0001 through 9999. Stored numeric amounts must represent exact non-negative safe integers before JavaScript number conversion.
 
 ## State and persistence
 
-Zustand will hold the validated snapshot and explicit mutation actions. Keep form drafts, filters, and the selected calendar month local to their UI. Selectors call pure domain functions for dates and totals. Persist source records and preferences.
+A vanilla Zustand store owns an immutable snapshot and exposes validated actions. Add, edit, delete, and status changes update source records. Actions report whether a change was accepted and whether it reached LocalStorage. Selectors derive amounts from the current snapshot. Temporary UI state, next billing dates, and computed analytics stay out of the snapshot.
 
-Use one `localStorage` key, `subtrack:data`. Validate data while loading, migrate known older schemas when needed, and surface invalid data or unsupported versions with a recovery path. Confirm each write before publishing the saved state. Keep the previous snapshot and form draft if storage is unavailable or full. Use the `storage` event to refresh other tabs and Web Locks to serialize writes. Check for stale edits before replacing stored data.
+`subtrack:data` stores a single versioned JSON document. A missing key initializes defaults with an empty subscription list. Startup validates stored data. Malformed JSON, invalid records, and unsupported versions retain their original bytes. An accepted change can remain usable in the session if a write fails. The status reports unsaved changes, and a retry can persist them after storage recovers if the expected data still matches. When the original value could not be read, a retry can only save to an empty key.
 
-Export a versioned JSON snapshot on request. Validate an import in full, preview the number of records, and replace the snapshot in one write after confirmation. Reset affects only Subtrack data and restores the default preferences.
+A conflicting write preserves the newer browser snapshot and the pending session state. Web Locks serialize compare-and-write when available. Without locks, the comparison catches previously completed writes, and simultaneous cross-tab writes remain best effort. Reload is explicit and updates session state after a successful read.
 
-## Billing calculations
+The store supports a JSON-ready snapshot copy, validated replacement, access to the original invalid value for recovery, retry, and explicit domain reset. Replacement accepts an object or JSON text and preserves exact minor-unit validation before parsing rounded numbers. Replacement and reset can repair a known invalid snapshot if its bytes still match. A read failure cannot authorize an overwrite of an unknown nonempty value. The UI exposes storage status. File dialogs, recovery controls, and automatic cross-tab refresh belong to later phases.
 
-Represent each due date as a local calendar day throughout the domain. Use date-fns helpers for calendar arithmetic and avoid UTC serialization or elapsed-hour math for recurrence. Advance weekly by seven days. For monthly, quarterly, and yearly recurrence, calculate the target month at a 1-, 3-, or 12-month interval from the original anchor and clamp the billing day to that month's last day. Recalculate each occurrence from the original anchor. For example, January 31 goes to February 28 or 29 and then March 31. A February 29 annual anchor returns to February 29 in leap years.
+## Billing dates and recurrence
 
-Find the first active occurrence on or after today for `nextBillingDate`. Upcoming windows use inclusive start and exclusive end. The calendar calculates scheduled occurrences for the selected month from the current active configuration. The application has no payment history.
+Billing dates are `YYYY-MM-DD` calendar labels. Date-fns uses a fixed-zone calendar for arithmetic so local time-zone transitions do not change those labels. Queries take an explicit reference date. Weekly recurrence advances seven calendar days. Monthly, quarterly, and yearly recurrence selects months at offsets of 1, 3, or 12 months from the original anchor and clamps the day only for that month. January 31 returns to the 31st where possible, and February 29 returns in leap years. Reactivation preserves the anchor. Editing the first date explicitly starts a new schedule.
 
-## Currency and reporting calculations
+Only active records generate projected occurrences, starting on or after their first billing date. General ranges are inclusive on both ends and accept up to 3660 calendar days. Upcoming windows run from today through day 6 or day 29, inclusive. Occurrences are sorted by date, then subscription ID. A successor outside the supported dates is unavailable.
 
-Use currency-specific minor units for input and storage. Convert the strings into `BigInt` values for arithmetic. Parse currency rates as exact decimal ratios, accounting for the minor-unit scale of both currencies. Keep rates in base-currency units per one major unit of the source. A change to the base currency requires new rates for that base.
+## Money, conversion, and spending
 
-Annualize native prices with factors of 52, 12, 4, and 1 for weekly, monthly, quarterly, and yearly subscriptions. Use exact ratios when converting or dividing by 12 for normalized monthly spending. Round once for each displayed amount. Exclude paused and cancelled subscriptions from projections. Count actual schedule occurrences for the selected month separately. Report amounts missing a rate by native currency and identify partial totals and comparisons.
+Prices use non-negative safe integers in currency-specific minor units. IDR uses two decimal places in storage and display, so IDR 59,900.00 is stored as 5,990,000. USD, EUR, GBP, SGD, AUD, and MYR also use two decimals. JPY uses zero. Currency formatting uses `Intl.NumberFormat` and preserves exact digits, including totals above the safe integer range.
+
+Calculations use `BigInt` integer ratios. Rates express how many major units of the selected base equal one major unit of the source currency. An illustrative USD rate of `16000` under base IDR means USD 1 = IDR 16,000. Conversion accounts for both currencies' fraction digits and uses identity for the base. Changing the base clears the previous rates. Ratios remain exact through conversion and summation. Each output is rounded once, half up to a whole minor unit. Only the safe integer prices and rate strings go into JSON.
+
+The annual run-rate uses 52 weekly, 12 monthly, 4 quarterly, or 1 yearly payment. Monthly normalization divides the exact annual rate by 12. Future active subscriptions contribute to this estimate. Scheduled totals sum actual occurrences in the selected period. A calendar year can contain 53 weekly occurrences even though normalization uses 52. Neither result represents recorded transactions.
+
+Reports include active count, monthly and annual run-rates, upcoming payment instances and totals, category and frequency summaries, and exact-cost ranking with ID tie breaks. Missing rates return structured native amounts and mark target totals incomplete. The target is a partial subtotal when some conversions succeeded, `null` when all need rates, and zero for an empty selection.
 
 ## Privacy boundaries
 
-Keep subscription data on the device. Do not add backends, authentication, network data transport, analytics, telemetry, tracking assets, or payment processing. Icons and Geist are served locally. The application accepts no dedicated fields for financial credentials. Browser storage is tied to the site origin and profile, and JSON export is the portability mechanism.
+Subscription data and rates remain in the browser. LocalStorage is unencrypted and scoped to the browser origin and profile. The app has no backend, external database, live exchange-rate requests, financial processing, or telemetry. Icons and fonts are served locally.

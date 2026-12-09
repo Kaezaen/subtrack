@@ -6,7 +6,9 @@ Subtrack is a privacy-first subscription manager for tracking recurring expenses
 
 ## Development status
 
-Phase 03 is complete. The app includes a design system, a collapsible desktop sidebar, a mobile navigation drawer, placeholder pages for Overview, Subscriptions, Calendar, and Analytics, and a functional appearance section in Settings. Light, Dark, and System themes and the sidebar preference are saved locally when browser storage is available.
+The app includes a design system, a collapsible desktop sidebar, a mobile navigation drawer, placeholder pages for Overview, Subscriptions, Calendar, and Analytics, and a functional appearance section in Settings.
+
+Phase 04 is complete. The domain is implemented for subscription actions, recurrence, exact currency conversion, spending aggregation, and versioned browser persistence. A storage notice reports when local data cannot be loaded or saved.
 
 ### Planned features
 
@@ -20,7 +22,7 @@ Phase 03 is complete. The app includes a design system, a collapsible desktop si
 
 Runtime foundation: React, React Router, Vite, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, and self-hosted Geist Variable. Tooling: pnpm, ESLint, Prettier, Vitest, React Testing Library, jest-dom, and jsdom.
 
-The client-side SPA is organized by feature. Zod Mini validates local appearance preferences. Planned feature dependencies include Zustand, date-fns, Recharts, and Motion. Pure domain functions will handle billing and spending. Browser `localStorage` will hold a validated, versioned data snapshot.
+The client-side SPA is organized by feature. Zod Mini validates appearance preferences and domain data. Zustand owns the domain snapshot in browser `localStorage`, and date-fns supports calendar arithmetic. Billing and spending are calculated by pure functions. Read the [architecture](docs/ARCHITECTURE.md) for persistence, supported currencies, and recovery behavior.
 
 ## Getting started
 
@@ -54,15 +56,18 @@ public/             Static assets
 src/app/            Application shell, routes, and appearance controls
 src/components/     Shared brand and layout components
 src/components/ui/  Shared shadcn/ui primitives
+src/domain/         Schemas, billing, money, and spending
 src/features/      Overview and Settings
 src/lib/            Shared utility code
+src/state/          Zustand store and selectors
+src/storage/        Versioned browser persistence
 src/styles/         Tailwind CSS, typography, and semantic tokens
-tests/              Application and appearance tests
+tests/              Application and domain tests
 ```
 
 ## Privacy limitations
 
-Future subscription data will be specific to the browser profile and site origin. Clearing site data can remove it, and separate browsers and devices will hold separate copies. JSON backups should be stored somewhere private. Use payment method labels such as `Personal Visa` and keep financial credentials out of the application.
+Subscription data is stored unencrypted in the current browser profile and site origin. Clearing site data can remove it, and separate browsers and devices hold separate copies. Use payment method labels such as `Personal Visa` and keep financial credentials out of the application.
 
 ## License
 
