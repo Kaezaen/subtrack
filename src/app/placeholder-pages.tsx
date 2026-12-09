@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   CalendarDays,
-  ChartNoAxesColumnIncreasing,
   FileQuestion,
   type LucideIcon,
 } from "lucide-react"
@@ -48,18 +47,6 @@ export function CalendarPage() {
       icon={CalendarDays}
       stateTitle="The billing calendar is planned for a later phase"
       stateDescription="Scheduled bills will appear by date when billing is available."
-    />
-  )
-}
-
-export function AnalyticsPage() {
-  return (
-    <PlaceholderPage
-      title={navigation.analytics.title}
-      description="Understand how your recurring spending adds up."
-      icon={ChartNoAxesColumnIncreasing}
-      stateTitle="Spending reports are planned for a later phase"
-      stateDescription="Once tracking is available, this page will show how spending breaks down by category and billing frequency."
     />
   )
 }

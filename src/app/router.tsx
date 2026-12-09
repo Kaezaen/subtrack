@@ -1,11 +1,8 @@
 import type { RouteObject } from "react-router"
 import { AppShell } from "@/app/app"
 import { navigation } from "@/app/navigation"
-import {
-  AnalyticsPage,
-  CalendarPage,
-  NotFoundPage,
-} from "@/app/placeholder-pages"
+import { CalendarPage, NotFoundPage } from "@/app/placeholder-pages"
+import { AnalyticsPage } from "@/features/analytics/analytics-page"
 import { OverviewPage } from "@/features/overview/overview-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { SubscriptionsPage } from "@/features/subscriptions/subscriptions-page"

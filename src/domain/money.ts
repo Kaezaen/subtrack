@@ -68,8 +68,14 @@ export function calculateAnnualProjectedCost(
 export function calculateMonthlyNormalizedCost(
   subscription: RecurringCost,
 ): ExactMinor {
-  const annual = calculateAnnualProjectedCost(subscription)
-  return { numerator: annual.numerator, denominator: 12n }
+  return normalizeAnnualCost(calculateAnnualProjectedCost(subscription))
+}
+
+export function normalizeAnnualCost({
+  numerator,
+  denominator,
+}: ExactMinor): ExactMinor {
+  return { numerator, denominator: denominator * 12n }
 }
 
 function minorUnitsPerMajorUnit(currency: CurrencyCode) {

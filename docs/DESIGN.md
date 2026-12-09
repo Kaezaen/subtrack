@@ -4,7 +4,7 @@
 
 The product name is Subtrack. The wordmark is **subtrack.** in semibold Geist with a primary-colored period. The mark uses two returning strokes to suggest a recurring payment. It appears in the shell and the local SVG favicon. The application description uses the tagline “Know what you pay. Control what you spend.”
 
-The layout follows Modern Swiss and financial editorial conventions. Use flush-left type, repeatable grids, thin dividers, and clear distinctions between the canvas and grouped data. The Overview groups its metrics on one ledger-like surface. Unavailable values use a dash with an accessible “Unavailable” label.
+The layout follows Modern Swiss and financial editorial conventions. Use flush-left type, repeatable grids, thin dividers, and clear distinctions between the canvas and grouped data. The Overview groups its metrics on one ledger-like surface. Use the word “Unavailable” when a monetary amount cannot be calculated.
 
 ## Color and semantic tokens
 
@@ -80,3 +80,10 @@ The not-found page uses the shared page header and empty state with a link to Ov
 - Pair each status with text and an icon. Use local category icons for service identity and show the optional record accent as a decorative dot. Use an explicit no-date label for inactive records and a missing-rate label where conversion affects ordering.
 - Reuse the right Sheet for create, edit, and details. Keep the form body scrollable with actions in the footer, and use the full viewport width on narrow screens. Associate inline errors with their fields and move focus to the first invalid field after submission.
 - Use an alert dialog for cancelling a subscription, deleting a local record, or discarding form edits. Focus the safe action first and restore focus to the initiating control or another visible action. Announce mutation feedback and keep storage issues visible at the top of the page.
+
+## Financial reports
+
+- Use a shared metric ledger for recurring estimates and active counts. Place the Overview donut with its labeled category legend beside upcoming payments on wide screens, and stack the sections in reading order on smaller screens.
+- Use a zero-baseline bar chart for the scheduled projection. Provide a keyboard target for chart exploration, explicit partial and unavailable states, and an expandable text data table. The projection chart and donut use Recharts with animation disabled.
+- Keep category colors consistent across the donut, legend, and comparison bars. Pair each color with a category name and printed amounts. Use numbers and labels for all comparisons, including billing frequency counts and normalized costs.
+- Use labeled single-selection controls for periods. Analytics tables retain column headers for assistive technology and stack each row with visible field labels on phones.

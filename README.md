@@ -6,7 +6,9 @@ Subtrack is a privacy-first subscription manager for tracking recurring expenses
 
 ## Development status
 
-The app includes a responsive shell with light, dark, and system themes, appearance settings, and subscription management at `/subscriptions`. Overview, Calendar, and Analytics remain placeholders.
+The app includes a responsive shell with light, dark, and system themes, appearance settings, and subscription management at `/subscriptions`.
+
+Overview shows recurring monthly and annual estimates, active subscriptions, and scheduled payments for the next 7 or 30 days. Analytics includes 3-, 6-, and 12-month scheduled projections, category and frequency breakdowns, normalized expense rankings, and insights from the current records. The projection starts today and marks a shortened first month. Reports preserve original values and flag totals affected by missing exchange rates.
 
 Add, view, edit, and delete subscriptions. Search by name, category, or payment method, combine filters, and sort by name, next billing date, recency, or normalized monthly cost. Active subscriptions contribute to estimates and future billing dates. Pause, cancel, or reactivate records directly in Subtrack.
 
@@ -14,14 +16,13 @@ The form uses currency-specific precision and displays monthly and annual estima
 
 ### Planned features
 
-- View estimated monthly and annual spending, including category breakdowns.
-- Browse a billing calendar and see payments coming up in the next 7 and 30 days.
+- Browse a billing calendar and inspect scheduled occurrences by date.
 - Configure the base currency and manual conversion rates.
 - Export a JSON backup, restore validated data, and reset local data after confirmation.
 
 ## Technology and architecture
 
-Runtime foundation: React, React Router, Vite, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, and self-hosted Geist Variable. Tooling: pnpm, ESLint, Prettier, Vitest, React Testing Library, jest-dom, and jsdom.
+Runtime foundation: React, React Router, Vite, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, Recharts, and self-hosted Geist Variable. Tooling: pnpm, ESLint, Prettier, Vitest, React Testing Library, jest-dom, and jsdom.
 
 The client-side SPA is organized by feature. Zod Mini validates appearance preferences and domain data. Zustand owns the domain snapshot in browser `localStorage`, and date-fns supports calendar arithmetic. Billing and spending are calculated by pure functions. Read the [architecture](docs/ARCHITECTURE.md) for persistence, supported currencies, and recovery behavior.
 
@@ -58,7 +59,7 @@ src/app/            Application shell, routes, and appearance controls
 src/components/     Shared brand and layout components
 src/components/ui/  Shared shadcn/ui primitives
 src/domain/         Schemas, billing, money, and spending
-src/features/      Overview, Settings, and Subscriptions
+src/features/       Overview, Analytics, Settings, and Subscriptions
 src/lib/            Shared utility code
 src/state/          Zustand store and selectors
 src/storage/        Versioned browser persistence

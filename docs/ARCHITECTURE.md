@@ -12,7 +12,7 @@ The root route renders `AppShell` and its nested outlet. Route metadata supplies
 
 `ThemeProvider` owns Light, Dark, and System. Its controls write `subtrack:theme`, the document head applies the initial theme, and React follows operating-system changes in System mode. Sidebar collapse uses `subtrack:sidebar-collapsed`. The domain snapshot contains currency preferences. Domain initialization, replacement, and reset leave the appearance keys untouched.
 
-The storage notice reads the browser domain store when the shell opens. It renders when data needs attention and subscribes to persistence status. The subscriptions route uses the same store for reads and mutations. Overview, Calendar, and Analytics retain their Phase 03 placeholder behavior.
+The storage notice reads the browser domain store when the shell opens. It renders when data needs attention and subscribes to persistence status. Subscriptions, Overview, and Analytics use the same store. Calendar retains its placeholder behavior.
 
 ## Module boundaries
 
@@ -20,7 +20,7 @@ The storage notice reads the browser domain store when the shell opens. It rende
 | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `src/app/`                                 | Routes, shell, appearance controls, and storage status                                       |
 | `src/components/` and `src/components/ui/` | Shared and shadcn/ui primitives                                                              |
-| `src/features/`                            | Overview, Settings, and subscription management                                              |
+| `src/features/`                            | Overview, Analytics, subscription management, and appearance settings                        |
 | `src/domain/`                              | Zod schemas, currency and category defaults, and pure billing, money, and spending functions |
 | `src/state/`                               | Zustand store, browser instance, and selectors                                               |
 | `src/storage/`                             | Versioned LocalStorage adapter, exact JSON number validation, and write coordination         |
@@ -74,6 +74,16 @@ Calculations use `BigInt` integer ratios. Rates express how many major units of 
 The annual run-rate uses 52 weekly, 12 monthly, 4 quarterly, or 1 yearly payment. Monthly normalization divides the exact annual rate by 12. Future active subscriptions contribute to this estimate. Scheduled totals sum actual occurrences in the selected period. A calendar year can contain 53 weekly occurrences even though normalization uses 52. Neither result represents recorded transactions.
 
 Reports include active count, monthly and annual run-rates, upcoming payment instances and totals, category and frequency summaries, and exact-cost ranking with ID tie breaks. Missing rates return structured native amounts and mark target totals incomplete. The target is a partial subtotal when some conversions succeeded, `null` when all need rates, and zero for an empty selection.
+
+## Overview and analytics
+
+Both routes derive reports from the active subscription snapshot. Overview shows monthly normalized and annual projected spending, active count, and the complete seven-day scheduled total. Its upcoming list switches between the inclusive 7- and 30-day windows. The count and total cover the full window, including rows that require expanding the list. Its Add action uses the subscription management Sheet and store mutation.
+
+Analytics shows scheduled spending over 3, 6, or 12 calendar months, with six selected initially. The first month runs from today through its last day. Subsequent months include their full date ranges. The billing engine generates occurrences from the original schedules, and each month aggregates its own occurrences. An open report refreshes at local midnight and when the browser returns to the foreground.
+
+Category and frequency costs use exact conversion and summation before rounding. The recurring report allocates the rounded overall total to groups using largest fractional remainders, with deterministic group order for ties. This keeps group totals aligned with the headline figure. Shares are rounded independently from exact converted costs, so the displayed percentages can differ slightly from 100%. Where rates are missing, shares use only the known converted subtotal. Unavailable source costs remain visible in their native currencies. Scheduled months round independently, and individual ranked costs are rounded for display after exact comparison.
+
+Insights use current data. They describe upcoming occurrence counts, incomplete coverage, and the largest category, highest normalized subscription cost, or peak month when the comparison has sufficient data and a distinct result. Charts are lazy-loaded. Donut geometry uses the proportions before rounding, while amount labels and tooltips use domain-formatted values. The legend and data table remain usable if the chart fails to load. Period controls are local UI state.
 
 ## Privacy boundaries
 

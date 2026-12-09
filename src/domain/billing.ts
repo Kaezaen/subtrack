@@ -4,8 +4,10 @@ import {
   addMonths,
   differenceInCalendarDays,
   differenceInCalendarMonths,
+  endOfMonth,
   formatISO,
   parseISO,
+  startOfMonth,
 } from "date-fns"
 import type { CurrencyCode } from "@/domain/currencies"
 import {
@@ -178,4 +180,52 @@ export function getUpcomingPayments(
         compareDomainKeys(a.date, b.date) ||
         compareDomainKeys(a.subscriptionId, b.subscriptionId),
     )
+}
+
+type ScheduledBillingMonth = {
+  month: string
+  start: BillingDate
+  end: BillingDate
+  partial: boolean
+  occurrences: BillingOccurrence[]
+}
+
+export function getScheduledBillingMonths(
+  subscriptions: readonly Subscription[],
+  today: BillingDate,
+  monthCount: 3 | 6 | 12,
+): ScheduledBillingMonth[] {
+  if (monthCount !== 3 && monthCount !== 6 && monthCount !== 12) {
+    throw new RangeError("Choose a 3-, 6-, or 12-month projection.")
+  }
+
+  const first = parseBillingDate(today)
+  const firstMonth = startOfMonth(first)
+  const months = new Map<string, ScheduledBillingMonth>()
+  let last = first
+
+  for (let offset = 0; offset < monthCount; offset++) {
+    const monthStart = addMonths(firstMonth, offset)
+    if (monthStart.getFullYear() > 9999) break
+
+    last = endOfMonth(monthStart)
+    const start =
+      offset === 0 ? today : formatISO(monthStart, { representation: "date" })
+    const month = start.slice(0, 7)
+    months.set(month, {
+      month,
+      start,
+      end: formatISO(last, { representation: "date" }),
+      partial: offset === 0 && first.getDate() !== 1,
+      occurrences: [],
+    })
+  }
+
+  for (const subscription of subscriptions) {
+    for (const occurrence of collectOccurrences(subscription, first, last)) {
+      months.get(occurrence.date.slice(0, 7))?.occurrences.push(occurrence)
+    }
+  }
+
+  return [...months.values()]
 }

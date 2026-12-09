@@ -10,3 +10,14 @@ export function selectSubscriptions({
 export function selectSpendingSummary({ data }: DomainState) {
   return getSpendingSummary(data.subscriptions, data.settings)
 }
+
+export function selectSpendingDataUnavailable({
+  data,
+  persistence,
+}: DomainState) {
+  return (
+    data.subscriptions.length === 0 &&
+    persistence.issue !== null &&
+    !persistence.hasUnsavedChanges
+  )
+}

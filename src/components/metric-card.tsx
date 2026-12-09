@@ -4,16 +4,18 @@ type MetricCardProps = {
   icon: LucideIcon
   label: string
   description: string
+  value: string
 }
 
 export function MetricCard({
   icon: Icon,
   label,
   description,
+  value,
 }: MetricCardProps) {
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-(--panel-spacing) sm:flex sm:flex-col sm:items-start sm:gap-0">
-      <dt className="col-start-1 row-start-1 flex items-center gap-2 text-small font-medium sm:mb-4">
+    <div className="@container flex min-w-0 flex-col items-start gap-1.5 p-(--panel-spacing)">
+      <dt className="flex items-center gap-2 text-small font-medium">
         <Icon
           size={16}
           strokeWidth={1.75}
@@ -22,18 +24,12 @@ export function MetricCard({
         />
         {label}
       </dt>
-      <dd className="col-start-2 row-span-2 row-start-1 self-center sm:self-auto">
-        <span
-          aria-hidden="true"
-          className="block text-financial font-medium tracking-[-0.04em] text-muted-foreground tabular-nums"
-        >
-          —
+      <dd className="max-w-full [overflow-wrap:anywhere]">
+        <span className="block text-[clamp(1.125rem,11cqi,1.875rem)] leading-tight font-medium tracking-[-0.04em] tabular-nums">
+          {value}
         </span>
-        <span className="sr-only">Unavailable</span>
       </dd>
-      <dd className="col-start-1 row-start-2 text-caption text-muted-foreground sm:mt-2">
-        {description}
-      </dd>
+      <dd className="text-caption text-muted-foreground">{description}</dd>
     </div>
   )
 }
