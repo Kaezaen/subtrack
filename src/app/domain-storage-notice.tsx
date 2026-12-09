@@ -48,7 +48,8 @@ export function DomainStorageNotice({
         <p className="mt-1 text-muted-foreground">{messages[issue]}</p>
         {hasUnsavedChanges ? (
           <p className="mt-1 text-muted-foreground">
-            Changes in this session have not been saved.
+            Changes in this session have not been saved. Keep this tab open and
+            copy any changes you need to keep before reloading.
           </p>
         ) : null}
       </div>

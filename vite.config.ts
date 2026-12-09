@@ -16,6 +16,10 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "validation", test: /[\\/]node_modules[\\/]zod[\\/]/ },
+            {
+              name: "primitives",
+              test: /[\\/]node_modules[\\/](?:@radix-ui|radix-ui)[\\/]/,
+            },
           ],
         },
       },

@@ -5,10 +5,10 @@ import {
   AnalyticsPage,
   CalendarPage,
   NotFoundPage,
-  SubscriptionsPage,
 } from "@/app/placeholder-pages"
 import { OverviewPage } from "@/features/overview/overview-page"
 import { SettingsPage } from "@/features/settings/settings-page"
+import { SubscriptionsPage } from "@/features/subscriptions/subscriptions-page"
 
 const pages = [
   { ...navigation.overview, Component: OverviewPage },

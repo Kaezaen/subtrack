@@ -25,6 +25,10 @@ export type BillingOccurrence = {
 const recurrenceMonths = { monthly: 1, quarterly: 3, yearly: 12 } as const
 const lastBillingDate = "9999-12-31"
 const maximumRangeDays = 3660
+type BillingSchedule = Pick<
+  Subscription,
+  "firstBillingDate" | "billingFrequency" | "status"
+>
 
 function parseBillingDate(date: BillingDate) {
   // Work with calendar fields in a fixed zone without interpreting billing dates as instants.
@@ -70,7 +74,7 @@ function indexOnOrAfter(
   return occurrenceAt(anchor, frequency, index) < reference ? index + 1 : index
 }
 
-function nextOccurrenceDate(subscription: Subscription, reference: Date) {
+function nextOccurrenceDate(subscription: BillingSchedule, reference: Date) {
   if (subscription.status !== "active") return null
 
   const anchor = parseBillingDate(subscription.firstBillingDate)
@@ -81,6 +85,14 @@ function nextOccurrenceDate(subscription: Subscription, reference: Date) {
     indexOnOrAfter(anchor, frequency, reference),
   )
   return next.getFullYear() <= 9999 ? next : null
+}
+
+export function getNextBillingDate(
+  schedule: BillingSchedule,
+  reference: BillingDate,
+): BillingDate | null {
+  const next = nextOccurrenceDate(schedule, parseBillingDate(reference))
+  return next ? formatISO(next, { representation: "date" }) : null
 }
 
 export function getNextBillingOccurrence(

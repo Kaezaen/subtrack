@@ -1,0 +1,75 @@
+import { AlertDialog } from "radix-ui"
+import { Button } from "@/components/ui/button"
+
+export function ConfirmationDialog({
+  title,
+  description,
+  confirmLabel,
+  dismissLabel,
+  pending,
+  error,
+  onConfirm,
+  onDismiss,
+  onRestoreFocus,
+}: {
+  title: string
+  description: string
+  confirmLabel: string
+  dismissLabel: string
+  pending?: boolean
+  error?: string
+  onConfirm: () => void
+  onDismiss: () => void
+  onRestoreFocus: () => void
+}) {
+  return (
+    <AlertDialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open && !pending) onDismiss()
+      }}
+    >
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-(--scrim)" />
+        <AlertDialog.Content
+          className="fixed inset-x-4 top-1/2 z-[61] mx-auto max-h-[calc(100dvh-2rem)] max-w-md -translate-y-1/2 overflow-y-auto rounded-lg border bg-popover p-5 text-popover-foreground shadow-(--elevation-overlay) sm:p-6"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            onRestoreFocus()
+          }}
+        >
+          <AlertDialog.Title className="text-lg font-semibold tracking-tight">
+            {title}
+          </AlertDialog.Title>
+          <AlertDialog.Description className="mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {description}
+          </AlertDialog.Description>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <AlertDialog.Cancel asChild>
+              <Button
+                variant="outline"
+                className="min-h-11 grow sm:grow-0"
+                disabled={pending}
+              >
+                {dismissLabel}
+              </Button>
+            </AlertDialog.Cancel>
+            <Button
+              variant="destructive"
+              className="min-h-11 grow sm:grow-0"
+              disabled={pending}
+              onClick={onConfirm}
+            >
+              {pending ? "Working…" : confirmLabel}
+            </Button>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  )
+}

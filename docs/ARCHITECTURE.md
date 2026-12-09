@@ -12,7 +12,7 @@ The root route renders `AppShell` and its nested outlet. Route metadata supplies
 
 `ThemeProvider` owns Light, Dark, and System. Its controls write `subtrack:theme`, the document head applies the initial theme, and React follows operating-system changes in System mode. Sidebar collapse uses `subtrack:sidebar-collapsed`. The domain snapshot contains currency preferences. Domain initialization, replacement, and reset leave the appearance keys untouched.
 
-The storage notice initializes the browser domain store when the shell opens. It renders only when attention is needed and subscribes to persistence status. The placeholder pages retain their Phase 03 behavior.
+The storage notice reads the browser domain store when the shell opens. It renders when data needs attention and subscribes to persistence status. The subscriptions route uses the same store for reads and mutations. Overview, Calendar, and Analytics retain their Phase 03 placeholder behavior.
 
 ## Module boundaries
 
@@ -20,7 +20,7 @@ The storage notice initializes the browser domain store when the shell opens. It
 | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `src/app/`                                 | Routes, shell, appearance controls, and storage status                                       |
 | `src/components/` and `src/components/ui/` | Shared and shadcn/ui primitives                                                              |
-| `src/features/`                            | Overview and Settings pages                                                                  |
+| `src/features/`                            | Overview, Settings, and subscription management                                              |
 | `src/domain/`                              | Zod schemas, currency and category defaults, and pure billing, money, and spending functions |
 | `src/state/`                               | Zustand store, browser instance, and selectors                                               |
 | `src/storage/`                             | Versioned LocalStorage adapter, exact JSON number validation, and write coordination         |
@@ -38,6 +38,14 @@ The storage notice initializes the browser domain store when the shell opens. It
 | `DomainSnapshot`          | `schemaVersion: 1`, subscriptions, categories, and application settings.                                                                                                                         |
 
 Zod Mini validates inputs, stored JSON, and replacements. The snapshot rejects duplicate IDs and category references outside the snapshot. Subscription UUIDs are canonicalized to lowercase. The store prefers `crypto.randomUUID()` with a secure random-byte fallback. Timestamps accept ISO offsets and at most millisecond precision. Generated timestamps use UTC ISO strings, and updates preserve `createdAt` and keep `updatedAt` nondecreasing.
+
+## Subscription management
+
+The subscriptions route reads the current snapshot and derives rows for the local date. Search matches service names, category names, and payment method labels without regard to case. Status, category, and billing frequency filters combine with search. Reset clears search and filters and restores the default next-billing sort. No-date rows follow dated rows. Cost sorts compare exact monthly rates in the base currency. Comparable active records come first, then active records missing a rate, then inactive records. Within each group, ties use service name and ID.
+
+Create and edit share a Sheet with component-local draft state. The price input converts plain decimal text directly to a safe minor-unit integer using the selected currency's precision. Changing currency keeps the displayed major-unit text for review and requires valid precision for the new currency. The form uses the domain schemas for field errors and calls store actions for accepted changes. Edits preserve the ID, creation date, and original billing anchor unless the first date changes. The billing preview and details reuse domain normalization, original-currency formatting, and next-occurrence calculation.
+
+Active records can be paused or cancelled, paused records can be reactivated or cancelled, and cancelled records can be reactivated. Cancellation and deletion require confirmation. Cancellation keeps the record and omits it from projections. Deletion removes the record. Both operate on the local snapshot. Accepted session-only changes receive distinct feedback, and store rejections preserve the form. The shell notice explains whether leaving or reloading the page can lose pending changes.
 
 Names are trimmed and accept 1–120 characters. Category names use 1–60, payment method labels 1–80, notes up to 1000, and optional URLs up to 2048 characters. Allow HTTP and HTTPS URLs with a host. Reject embedded URL credentials and recognizable full card numbers in text fields or decoded URLs. Use payment method labels only. The snapshot supports up to 2000 subscriptions and 100 categories. Rate strings support up to 12 integer and 12 fractional digits. Billing dates must be valid Gregorian dates in years 0001 through 9999. Stored numeric amounts must represent exact non-negative safe integers before JavaScript number conversion.
 

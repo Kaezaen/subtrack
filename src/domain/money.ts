@@ -7,6 +7,10 @@ import {
 } from "@/domain/schemas"
 
 export type ExactMinor = Readonly<{ numerator: bigint; denominator: bigint }>
+type RecurringCost = Pick<
+  Subscription,
+  "amountMinor" | "billingFrequency" | "status"
+>
 
 const paymentsPerYear = {
   weekly: 52n,
@@ -51,7 +55,7 @@ export function roundMinorUnits({
 }
 
 export function calculateAnnualProjectedCost(
-  subscription: Subscription,
+  subscription: RecurringCost,
 ): ExactMinor {
   if (subscription.status !== "active") return exactMinor(0)
 
@@ -62,7 +66,7 @@ export function calculateAnnualProjectedCost(
 }
 
 export function calculateMonthlyNormalizedCost(
-  subscription: Subscription,
+  subscription: RecurringCost,
 ): ExactMinor {
   const annual = calculateAnnualProjectedCost(subscription)
   return { numerator: annual.numerator, denominator: 12n }

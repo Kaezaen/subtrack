@@ -6,13 +6,14 @@ Subtrack is a privacy-first subscription manager for tracking recurring expenses
 
 ## Development status
 
-The app includes a design system, a collapsible desktop sidebar, a mobile navigation drawer, placeholder pages for Overview, Subscriptions, Calendar, and Analytics, and a functional appearance section in Settings.
+The app includes a responsive shell with light, dark, and system themes, appearance settings, and subscription management at `/subscriptions`. Overview, Calendar, and Analytics remain placeholders.
 
-Phase 04 is complete. The domain is implemented for subscription actions, recurrence, exact currency conversion, spending aggregation, and versioned browser persistence. A storage notice reports when local data cannot be loaded or saved.
+Add, view, edit, and delete subscriptions. Search by name, category, or payment method, combine filters, and sort by name, next billing date, recency, or normalized monthly cost. Active subscriptions contribute to estimates and future billing dates. Pause, cancel, or reactivate records directly in Subtrack.
+
+The form uses currency-specific precision and displays monthly and annual estimates in the subscription's currency. Billing dates and estimates are derived from the saved schedule. A storage notice identifies changes that are available for the current session only.
 
 ### Planned features
 
-- Create, search, filter, sort, and manage recurring subscriptions.
 - View estimated monthly and annual spending, including category breakdowns.
 - Browse a billing calendar and see payments coming up in the next 7 and 30 days.
 - Configure the base currency and manual conversion rates.
@@ -57,7 +58,7 @@ src/app/            Application shell, routes, and appearance controls
 src/components/     Shared brand and layout components
 src/components/ui/  Shared shadcn/ui primitives
 src/domain/         Schemas, billing, money, and spending
-src/features/      Overview and Settings
+src/features/      Overview, Settings, and Subscriptions
 src/lib/            Shared utility code
 src/state/          Zustand store and selectors
 src/storage/        Versioned browser persistence
@@ -68,6 +69,8 @@ tests/              Application and domain tests
 ## Privacy limitations
 
 Subscription data is stored unencrypted in the current browser profile and site origin. Clearing site data can remove it, and separate browsers and devices hold separate copies. Use payment method labels such as `Personal Visa` and keep financial credentials out of the application.
+
+Status changes and deletion affect the local record. Use the service provider to manage actual billing. Subscription icons are local. The app opens an optional service website only when you select its external link.
 
 ## License
 

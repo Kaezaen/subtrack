@@ -3,7 +3,6 @@ import {
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   FileQuestion,
-  ListChecks,
   type LucideIcon,
 } from "lucide-react"
 import { Link } from "react-router"
@@ -38,18 +37,6 @@ function PlaceholderPage({
         />
       </div>
     </>
-  )
-}
-
-export function SubscriptionsPage() {
-  return (
-    <PlaceholderPage
-      title={navigation.subscriptions.title}
-      description="Track the services you pay for and when they renew."
-      icon={ListChecks}
-      stateTitle="Subscription management is planned for a later phase"
-      stateDescription="You’ll be able to add services, record their prices, and keep billing details together."
-    />
   )
 }
 

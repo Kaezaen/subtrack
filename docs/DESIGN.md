@@ -72,4 +72,11 @@ Use tabular numerals for amounts, dates, statistics, and alignable values. Keep 
 | `EmptyState`, `MetricCard`                             | Status and unavailable-metric layouts for this phase                     |
 | Button, Card, Separator, Sheet, Dropdown Menu, Tooltip | shadcn/ui primitives for surfaces, controls, and overlays                |
 
-The not-found page uses the shared page header and empty state with a link to Overview. Additional domain states and status badges can be defined when there is real data to display.
+The not-found page uses the shared page header and empty state with a link to Overview.
+
+## Subscription management
+
+- Use one semantic table for the subscription list. At widths below 768 px, each row stacks into a two-column layout with its service identity and visible field labels. Keep prices and dates legible and wrap long service names. The keyboard-accessible row menu is always visible.
+- Pair each status with text and an icon. Use local category icons for service identity and show the optional record accent as a decorative dot. Use an explicit no-date label for inactive records and a missing-rate label where conversion affects ordering.
+- Reuse the right Sheet for create, edit, and details. Keep the form body scrollable with actions in the footer, and use the full viewport width on narrow screens. Associate inline errors with their fields and move focus to the first invalid field after submission.
+- Use an alert dialog for cancelling a subscription, deleting a local record, or discarding form edits. Focus the safe action first and restore focus to the initiating control or another visible action. Announce mutation feedback and keep storage issues visible at the top of the page.

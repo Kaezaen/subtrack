@@ -12,13 +12,13 @@ Subtrack is a simple, privacy-first web app for managing recurring subscriptions
 
 ## MVP scope and functional requirements
 
-| Page              | Requirements                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**     | Show normalized monthly spending, projected annual spending, the active subscription count, payments in the next 7 and 30 days, spending by category, and a subscription overview.          |
-| **Subscriptions** | Create, view, edit, and delete subscriptions. Search by service name, sort by name or next billing date, and filter by status, category, and billing frequency.                             |
-| **Calendar**      | Browse a monthly billing calendar, inspect scheduled occurrences for a selected date, and open subscription details.                                                                        |
-| **Analytics**     | Show normalized monthly and projected annual spending, category spending distribution, the most expensive subscriptions by normalized monthly cost, and active counts by billing frequency. |
-| **Settings**      | Choose a base currency, with IDR as the default. Set conversion rates manually, select light, dark, or system theme, export or restore JSON data, and reset data with confirmation.         |
+| Page              | Requirements                                                                                                                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**     | Show normalized monthly spending, projected annual spending, the active subscription count, payments in the next 7 and 30 days, spending by category, and a subscription overview.                                                       |
+| **Subscriptions** | Create, view, edit, delete, pause, cancel, and reactivate records. Search by service name, category, or payment method. Sort by name, next billing date, recency, or normalized cost. Filter by status, category, and billing frequency. |
+| **Calendar**      | Browse a monthly billing calendar, inspect scheduled occurrences for a selected date, and open subscription details.                                                                                                                     |
+| **Analytics**     | Show normalized monthly and projected annual spending, category spending distribution, the most expensive subscriptions by normalized monthly cost, and active counts by billing frequency.                                              |
+| **Settings**      | Choose a base currency, with IDR as the default. Set conversion rates manually, select light, dark, or system theme, export or restore JSON data, and reset data with confirmation.                                                      |
 
 A subscription records service name, price, currency, billing frequency, first billing date, calculated next billing date, category, payment method label, and status. Website URL and notes are optional. Frequencies are weekly, monthly, quarterly, and yearly. Statuses are active, paused, and cancelled. Use built-in categories with an `Other` option.
 
@@ -29,6 +29,7 @@ Backend services, authentication, external databases, cross-device sync, externa
 ## Business rules
 
 - Include only active subscriptions in spending projections and scheduled occurrences. Retain paused and cancelled records. Reactivation reuses the original billing anchor and finds the next occurrence on or after today.
+- Subscription status and deletion apply to the local record. Manage provider billing directly with the provider. In cost sorts, active records with missing conversion rates follow comparable active records, with inactive records last.
 - Calculate the annual run rate using 52, 12, 4, and 1 payments for weekly, monthly, quarterly, and yearly billing respectively. Divide the exact annual result by 12 for normalized monthly spending. Use consistent calculations across the Dashboard and Analytics.
 - Label estimates and scheduled occurrences explicitly. The selected calendar month uses its own occurrence count. A date in the schedule does not represent a recorded payment.
 - Use local calendar dates and preserve the original billing-day anchor. In shorter months, use the last valid day. Restore the anchor in later months where it exists, including February 29 in leap years. Include today in upcoming windows and exclude the date exactly 7 or 30 days ahead, respectively.
