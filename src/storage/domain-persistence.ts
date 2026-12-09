@@ -77,6 +77,20 @@ function hasFractionalMinorUnits(raw: string) {
   return false
 }
 
+function hasReservedObjectKeys(value: unknown): boolean {
+  const remaining = [value]
+  while (remaining.length) {
+    const current = remaining.pop()
+    if (!current || typeof current !== "object") continue
+    for (const [key, child] of Object.entries(current)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype")
+        return true
+      if (child && typeof child === "object") remaining.push(child)
+    }
+  }
+  return false
+}
+
 export function decodeDomainSnapshot(
   raw: string,
 ): StorageFailure | { ok: true; data: DomainSnapshot } {
@@ -98,7 +112,9 @@ export function decodeDomainSnapshot(
   }
 
   const parsed = persistedDomainSchema.safeParse(value)
-  return parsed.success && !hasFractionalMinorUnits(raw)
+  return parsed.success &&
+    !hasReservedObjectKeys(value) &&
+    !hasFractionalMinorUnits(raw)
     ? { ok: true, data: parsed.data }
     : { ok: false, issue: "invalid-schema" }
 }

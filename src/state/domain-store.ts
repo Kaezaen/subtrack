@@ -48,6 +48,7 @@ export type DomainState = Readonly<{
   resetDomainData: () => Promise<MutationResult>
   exportDomainData: () => DomainSnapshot
   getRecoveryRaw: () => string | null
+  canRetryRecoveryWrite: () => boolean
   retryPersistence: () => Promise<boolean>
   reloadDomainData: () => Promise<boolean>
 }>
@@ -130,6 +131,7 @@ export function createDomainStore({
   let expectedRaw = initial.raw
   let protectedIssue: PersistenceIssue | null =
     !initial.ok && initial.raw !== undefined ? initial.issue : null
+  let pendingRecoveryWrite = false
 
   function nextId(records: readonly Subscription[]): string | null {
     try {
@@ -165,6 +167,10 @@ export function createDomainStore({
 
       const view = immutableSnapshot(data)
       if (!saved.ok) {
+        pendingRecoveryWrite =
+          protectedIssue !== null &&
+          saved.issue !== "storage-changed" &&
+          (pendingRecoveryWrite || recovery)
         set({
           data: view,
           persistence: { issue: saved.issue, hasUnsavedChanges: true },
@@ -174,6 +180,7 @@ export function createDomainStore({
 
       expectedRaw = saved.raw
       protectedIssue = null
+      pendingRecoveryWrite = false
       set({
         data: view,
         persistence: { issue: null, hasUnsavedChanges: false },
@@ -314,11 +321,17 @@ export function createDomainStore({
           const patch = applicationPreferencesUpdateSchema.safeParse(input)
           if (!patch.success)
             return invalidInput(patch.error.issues[0]?.message)
-          const { baseCurrency } = patch.data
-          const settings =
-            baseCurrency === data.settings.baseCurrency
-              ? data.settings
-              : { baseCurrency, exchangeRates: {} }
+          const current = data.settings
+          const baseCurrency = patch.data.baseCurrency ?? current.baseCurrency
+          const weekStart = patch.data.weekStart ?? current.weekStart
+          const settings = {
+            baseCurrency,
+            exchangeRates:
+              baseCurrency === current.baseCurrency
+                ? current.exchangeRates
+                : {},
+            ...(weekStart === undefined ? {} : { weekStart }),
+          }
           return { ok: true, value: undefined, data: { ...data, settings } }
         }),
       setExchangeRate: (currency, rate) =>
@@ -375,6 +388,7 @@ export function createDomainStore({
         ),
       exportDomainData: () => persistedDomainSchema.parse(get().data),
       getRecoveryRaw: () => (protectedIssue ? (expectedRaw ?? null) : null),
+      canRetryRecoveryWrite: () => pendingRecoveryWrite,
       retryPersistence: () =>
         withDomainStorageLock(() => {
           const { data, persistence } = get()
@@ -386,13 +400,14 @@ export function createDomainStore({
             })
             return false
           }
-          return publish(parsed.data, false)
+          return publish(parsed.data, pendingRecoveryWrite)
         }),
       reloadDomainData: () =>
         withDomainStorageLock(() => {
           const loaded = loadDomainSnapshot(getStorage)
           if (!loaded.ok) {
             if (loaded.raw !== undefined) {
+              if (loaded.raw !== expectedRaw) pendingRecoveryWrite = false
               expectedRaw = loaded.raw
               protectedIssue = loaded.issue
             }
@@ -403,6 +418,7 @@ export function createDomainStore({
           }
           expectedRaw = loaded.raw
           protectedIssue = null
+          pendingRecoveryWrite = false
           set({
             data: immutableSnapshot(loaded.data ?? createDefaultSnapshot()),
             persistence: { issue: null, hasUnsavedChanges: false },

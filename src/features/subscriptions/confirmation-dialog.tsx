@@ -1,4 +1,5 @@
 import { AlertDialog } from "radix-ui"
+import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 
 export function ConfirmationDialog({
@@ -7,7 +8,9 @@ export function ConfirmationDialog({
   confirmLabel,
   dismissLabel,
   pending,
+  confirmDisabled,
   error,
+  children,
   onConfirm,
   onDismiss,
   onRestoreFocus,
@@ -17,7 +20,9 @@ export function ConfirmationDialog({
   confirmLabel: string
   dismissLabel: string
   pending?: boolean
+  confirmDisabled?: boolean
   error?: string
+  children?: ReactNode
   onConfirm: () => void
   onDismiss: () => void
   onRestoreFocus: () => void
@@ -44,6 +49,7 @@ export function ConfirmationDialog({
           <AlertDialog.Description className="mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {description}
           </AlertDialog.Description>
+          {children}
           {error && (
             <p role="alert" className="mt-3 text-sm text-destructive">
               {error}
@@ -62,7 +68,7 @@ export function ConfirmationDialog({
             <Button
               variant="destructive"
               className="min-h-11 grow sm:grow-0"
-              disabled={pending}
+              disabled={pending || confirmDisabled}
               onClick={onConfirm}
             >
               {pending ? "Working…" : confirmLabel}

@@ -36,6 +36,8 @@ Backend services, authentication, external databases, cross-device sync, externa
 - Use local calendar dates and preserve the original billing-day anchor. In shorter months, use the last valid day. Restore the anchor in later months where it exists, including February 29 in leap years. Include today in upcoming windows and exclude the date exactly 7 or 30 days ahead, respectively.
 - Validate monetary values against currency-specific precision and calculate them exactly before display rounding. A rate is the value of one unit of the source currency in the selected base currency. Keep unconverted amounts visible by currency, and mark totals as partial when rates are missing. Use an explicit missing-rate state when no amount can be converted.
 - Validate imports before confirming a full replacement. Invalid or cancelled imports preserve the saved snapshot. Reset requires confirmation.
+- Calendar uses a Sunday or Monday week start, with Sunday as the default. Past schedules are reconstructed from the current records and statuses.
+- Backups contain the schema version, subscriptions, categories, and domain settings. Restore accepts up to 40 MiB and replaces the snapshot. Reset restores default categories and domain settings. Appearance and sidebar preferences are stored separately.
 - Store payment method labels only. Financial credentials and full card numbers are prohibited. Data stays in the browser unless the user exports it.
 
 ## MVP acceptance criteria

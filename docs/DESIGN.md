@@ -87,3 +87,10 @@ The not-found page uses the shared page header and empty state with a link to Ov
 - Use a zero-baseline bar chart for the scheduled projection. Provide a keyboard target for chart exploration, explicit partial and unavailable states, and an expandable text data table. The projection chart and donut use Recharts with animation disabled.
 - Keep category colors consistent across the donut, legend, and comparison bars. Pair each color with a category name and printed amounts. Use numbers and labels for all comparisons, including billing frequency counts and normalized costs.
 - Use labeled single-selection controls for periods. Analytics tables retain column headers for assistive technology and stack each row with visible field labels on phones.
+
+## Calendar and Settings
+
+- Keep all seven weekday columns visible at phone widths. Use event counts on small screens, compact service names with an overflow count on larger screens, and a separate agenda for the selected day. Give the current day, selected day, adjacent month, and keyboard focus distinct cues.
+- Keep date navigation inside the calendar. The grid supports arrows, Home, End, Page Up, Page Down, Enter, and Space. Its month heading updates as the grid moves to a new month.
+- Keep Settings sections readable in a single column. Show rate validation beside the relevant field and report the difference between a saved operation and a session-only change.
+- Use an alert dialog for backup replacement and reset. The restore summary shows counts and the base currency, and both dialogs offer a local export before a destructive operation. Keep the reset action disabled until the confirmation phrase matches.

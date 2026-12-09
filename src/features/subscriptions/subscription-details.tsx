@@ -1,5 +1,7 @@
 import { ArrowUpRight } from "lucide-react"
 import type { ReactNode } from "react"
+import { Link } from "react-router"
+import { navigation } from "@/app/navigation"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -59,10 +61,10 @@ export function SubscriptionDetails({
   record: Readonly<Subscription>
   category?: Readonly<Category>
   today: string
-  busy: boolean
-  editButtonId: string
-  feedback: Feedback | null
-  onAction: OnSubscriptionAction
+  busy?: boolean
+  editButtonId?: string
+  feedback?: Feedback | null
+  onAction?: OnSubscriptionAction
   onClose: () => void
   onRestoreFocus: () => void
 }) {
@@ -185,36 +187,46 @@ export function SubscriptionDetails({
           </dl>
         </div>
         <SheetFooter className="shrink-0 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-          <SubscriptionFeedback feedback={feedback} />
-          <p className="text-xs text-muted-foreground">
-            Status changes apply only in Subtrack. Manage billing directly with
-            your service provider.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              id={editButtonId}
-              className="min-h-11 grow sm:grow-0"
-              onClick={(event) =>
-                onAction("edit", record.id, event.currentTarget)
-              }
-              aria-disabled={busy}
-            >
-              Edit subscription
+          {onAction ? (
+            <>
+              <SubscriptionFeedback feedback={feedback ?? null} />
+              <p className="text-xs text-muted-foreground">
+                Status changes apply only in Subtrack. Manage billing directly
+                with your service provider.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  id={editButtonId}
+                  className="min-h-11 grow sm:grow-0"
+                  onClick={(event) =>
+                    onAction("edit", record.id, event.currentTarget)
+                  }
+                  aria-disabled={busy}
+                >
+                  Edit subscription
+                </Button>
+                {lifecycleActions(record.status).map((action) => (
+                  <Button
+                    key={action}
+                    variant="outline"
+                    className="min-h-11 grow sm:grow-0"
+                    aria-disabled={busy}
+                    onClick={(event) =>
+                      onAction(action, record.id, event.currentTarget)
+                    }
+                  >
+                    {actionLabels[action]}
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <Button asChild variant="outline" className="min-h-11 self-start">
+              <Link to={navigation.subscriptions.path}>
+                Manage subscriptions
+              </Link>
             </Button>
-            {lifecycleActions(record.status).map((action) => (
-              <Button
-                key={action}
-                variant="outline"
-                className="min-h-11 grow sm:grow-0"
-                aria-disabled={busy}
-                onClick={(event) =>
-                  onAction(action, record.id, event.currentTarget)
-                }
-              >
-                {actionLabels[action]}
-              </Button>
-            ))}
-          </div>
+          )}
         </SheetFooter>
       </SheetContent>
     </Sheet>

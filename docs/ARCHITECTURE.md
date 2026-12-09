@@ -12,7 +12,7 @@ The root route renders `AppShell` and its nested outlet. Route metadata supplies
 
 `ThemeProvider` owns Light, Dark, and System. Its controls write `subtrack:theme`, the document head applies the initial theme, and React follows operating-system changes in System mode. Sidebar collapse uses `subtrack:sidebar-collapsed`. The domain snapshot contains currency preferences. Domain initialization, replacement, and reset leave the appearance keys untouched.
 
-The storage notice reads the browser domain store when the shell opens. It renders when data needs attention and subscribes to persistence status. Subscriptions, Overview, and Analytics use the same store. Calendar retains its placeholder behavior.
+The storage notice reads the browser domain store when the shell opens. It renders when data needs attention and subscribes to persistence status. All five routes read or update the same domain store.
 
 ## Module boundaries
 
@@ -20,7 +20,7 @@ The storage notice reads the browser domain store when the shell opens. It rende
 | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `src/app/`                                 | Routes, shell, appearance controls, and storage status                                       |
 | `src/components/` and `src/components/ui/` | Shared and shadcn/ui primitives                                                              |
-| `src/features/`                            | Overview, Analytics, subscription management, and appearance settings                        |
+| `src/features/`                            | Overview, Analytics, subscription management, Calendar, and Settings                         |
 | `src/domain/`                              | Zod schemas, currency and category defaults, and pure billing, money, and spending functions |
 | `src/state/`                               | Zustand store, browser instance, and selectors                                               |
 | `src/storage/`                             | Versioned LocalStorage adapter, exact JSON number validation, and write coordination         |
@@ -57,7 +57,7 @@ A vanilla Zustand store owns an immutable snapshot and exposes validated actions
 
 A conflicting write preserves the newer browser snapshot and the pending session state. Web Locks serialize compare-and-write when available. Without locks, the comparison catches previously completed writes, and simultaneous cross-tab writes remain best effort. Reload is explicit and updates session state after a successful read.
 
-The store supports a JSON-ready snapshot copy, validated replacement, access to the original invalid value for recovery, retry, and explicit domain reset. Replacement accepts an object or JSON text and preserves exact minor-unit validation before parsing rounded numbers. Replacement and reset can repair a known invalid snapshot if its bytes still match. A read failure cannot authorize an overwrite of an unknown nonempty value. The UI exposes storage status. File dialogs, recovery controls, and automatic cross-tab refresh belong to later phases.
+The store supports a JSON-ready snapshot copy, validated replacement, access to the original invalid value for recovery, retry, and explicit domain reset. Replacement accepts an object or JSON text and preserves exact minor-unit validation before parsing rounded numbers. Replacement and reset can repair a known invalid snapshot if its bytes still match. A read failure cannot authorize an overwrite of an unknown nonempty value. Settings exposes backup and recovery operations while the shell displays persistence status.
 
 ## Billing dates and recurrence
 
@@ -84,6 +84,16 @@ Analytics shows scheduled spending over 3, 6, or 12 calendar months, with six se
 Category and frequency costs use exact conversion and summation before rounding. The recurring report allocates the rounded overall total to groups using largest fractional remainders, with deterministic group order for ties. This keeps group totals aligned with the headline figure. Shares are rounded independently from exact converted costs, so the displayed percentages can differ slightly from 100%. Where rates are missing, shares use only the known converted subtotal. Unavailable source costs remain visible in their native currencies. Scheduled months round independently, and individual ranked costs are rounded for display after exact comparison.
 
 Insights use current data. They describe upcoming occurrence counts, incomplete coverage, and the largest category, highest normalized subscription cost, or peak month when the comparison has sufficient data and a distinct result. Charts are lazy-loaded. Donut geometry uses the proportions before rounding, while amount labels and tooltips use domain-formatted values. The legend and data table remain usable if the chart fails to load. Period controls are local UI state.
+
+## Calendar and Settings
+
+The calendar groups the existing recurrence engine's occurrences by local date. A displayed month uses its full inclusive date range. Past months reconstruct schedules from current records and statuses. The upcoming agenda uses the 30-day inclusive window and displays up to six entries. A day can open the same subscription details Sheet used in Subscriptions. Calendar navigation stays in view state and never updates billing anchors.
+
+Schema version 1 accepts the optional `settings.weekStart` field with values `sunday` and `monday`. Older version 1 snapshots without the field use Sunday. Changing the base currency clears rates tied to the previous target. When rates exist, Settings requires confirmation before making this change. Subscription prices and currencies remain in their original units. Manual rates are exact positive decimal strings that express one source unit in the base currency.
+
+Settings exports `subtrack-backup-YYYY-MM-DD.json` locally. A backup contains the domain schema version, subscriptions, categories, and settings. The 40 MiB import limit allows for a full 2,000-record snapshot with escaped text. Files are read as UTF-8, validated with the existing strict schemas, and checked for exact minor-unit values and reserved object keys. Selecting a file creates a preview. Explicit confirmation performs a complete replacement. Invalid or cancelled imports leave the snapshot untouched.
+
+If a replacement or reset cannot write to storage, the results remain in the current session and the saved copy is preserved. A confirmed recovery can retry against the same bytes. A concurrent change keeps its durable copy. Settings can export the current snapshot, download readable invalid bytes as unvalidated text, reload saved data, or retry a safe write. A reset requires the exact phrase `RESET` and only updates the domain entry. Theme, sidebar preferences, and unrelated browser storage are outside that entry.
 
 ## Privacy boundaries
 

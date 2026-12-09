@@ -52,14 +52,16 @@ describe("Subtrack application shell", () => {
     )
   })
 
-  it("renders the Settings placeholder on direct entry", () => {
+  it("renders Settings preferences and data controls on direct entry", () => {
     renderRoute("/settings")
 
     expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "Appearance" })).toBeVisible()
     expect(
-      screen.getByText(
-        "Currency preferences and data controls are planned for a later phase.",
-      ),
+      screen.getByRole("heading", { name: "Manual exchange rates" }),
+    ).toBeVisible()
+    expect(
+      screen.getByRole("heading", { name: "Data management" }),
     ).toBeVisible()
   })
 

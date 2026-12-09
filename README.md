@@ -6,6 +6,8 @@ Subtrack is a privacy-first subscription manager for tracking recurring expenses
 
 ## Development status
 
+All five core MVP routes are implemented and verified through Phase 07.
+
 The app includes a responsive shell with light, dark, and system themes, appearance settings, and subscription management at `/subscriptions`.
 
 Overview shows recurring monthly and annual estimates, active subscriptions, and scheduled payments for the next 7 or 30 days. Analytics includes 3-, 6-, and 12-month scheduled projections, category and frequency breakdowns, normalized expense rankings, and insights from the current records. The projection starts today and marks a shortened first month. Reports preserve original values and flag totals affected by missing exchange rates.
@@ -14,11 +16,9 @@ Add, view, edit, and delete subscriptions. Search by name, category, or payment 
 
 The form uses currency-specific precision and displays monthly and annual estimates in the subscription's currency. Billing dates and estimates are derived from the saved schedule. A storage notice identifies changes that are available for the current session only.
 
-### Planned features
+Calendar shows a monthly billing schedule, daily payment details, and a 30-day upcoming agenda. Settings controls appearance, the first day of the calendar week, the base currency, and manual exchange rates. It also provides backup, restore, storage recovery, and reset controls.
 
-- Browse a billing calendar and inspect scheduled occurrences by date.
-- Configure the base currency and manual conversion rates.
-- Export a JSON backup, restore validated data, and reset local data after confirmation.
+Backups are versioned, unencrypted JSON files. Restore accepts up to 40 MiB of validated JSON and replaces domain data after confirmation. Theme and sidebar preferences are stored separately and survive a restore or reset.
 
 ## Technology and architecture
 
@@ -59,7 +59,7 @@ src/app/            Application shell, routes, and appearance controls
 src/components/     Shared brand and layout components
 src/components/ui/  Shared shadcn/ui primitives
 src/domain/         Schemas, billing, money, and spending
-src/features/       Overview, Analytics, Settings, and Subscriptions
+src/features/       Overview, Analytics, Subscriptions, Calendar, and Settings
 src/lib/            Shared utility code
 src/state/          Zustand store and selectors
 src/storage/        Versioned browser persistence

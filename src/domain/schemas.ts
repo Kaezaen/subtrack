@@ -15,6 +15,9 @@ export const subscriptionStatusSchema = z.enum([
   "cancelled",
 ])
 export const currencyCodeSchema = z.enum(currencyCodes)
+export const weekStartSchema = z.enum(["sunday", "monday"])
+export type WeekStart = z.infer<typeof weekStartSchema>
+export const defaultWeekStart: WeekStart = "sunday"
 export const billingDateSchema = z.iso
   .date()
   .check(
@@ -213,6 +216,7 @@ export const applicationSettingsSchema = z
   .strictObject({
     baseCurrency: currencyCodeSchema,
     exchangeRates: currencyRatesSchema,
+    weekStart: z.optional(weekStartSchema),
   })
   .check(
     z.refine(
@@ -222,9 +226,18 @@ export const applicationSettingsSchema = z
     ),
   )
 
-export const applicationPreferencesUpdateSchema = z.strictObject({
-  baseCurrency: currencyCodeSchema,
-})
+export const applicationPreferencesUpdateSchema = z
+  .strictObject({
+    baseCurrency: z.optional(currencyCodeSchema),
+    weekStart: z.optional(weekStartSchema),
+  })
+  .check(
+    z.refine(
+      ({ baseCurrency, weekStart }) =>
+        baseCurrency !== undefined || weekStart !== undefined,
+      "Choose a currency or a calendar week start.",
+    ),
+  )
 
 export const persistedDomainSchema = z
   .strictObject({
