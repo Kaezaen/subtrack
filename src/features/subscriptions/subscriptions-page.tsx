@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { type SubscriptionCreateInput } from "@/domain/schemas"
+import { useBillingDay } from "@/features/spending/use-billing-day"
 import { domainStore } from "@/state/browser-domain-store"
 import type { DomainStore } from "@/state/domain-store"
 import { ConfirmationDialog } from "./confirmation-dialog"
@@ -26,7 +27,6 @@ import {
   getSubscriptionRows,
   isRecurringCostSort,
   isSubscriptionSort,
-  localDateToday,
   sortOptions,
   statusLabels,
 } from "./subscription-model"
@@ -54,11 +54,13 @@ function receipt(action: keyof typeof receiptVerbs, saved: boolean) {
 
 export function SubscriptionsPage({
   store = domainStore,
-  today = localDateToday(),
+  today: referenceDate,
 }: {
   store?: DomainStore
   today?: string
 }) {
+  const billingDay = useBillingDay()
+  const today = referenceDate ?? billingDay
   const { subscriptions, categories, settings } = useStore(
     store,
     (state) => state.data,
@@ -232,10 +234,10 @@ export function SubscriptionsPage({
         <div
           role="group"
           aria-label="Find subscriptions"
-          className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4 xl:grid-cols-[minmax(12rem,1.5fr)_repeat(4,minmax(0,1fr))]"
+          className="grid grid-cols-2 items-start gap-3 @min-[36rem]/page:grid-cols-4 @min-[58rem]/page:grid-cols-[minmax(12rem,1.5fr)_repeat(4,minmax(0,1fr))]"
         >
           <Field
-            className="col-span-2 sm:col-span-4 xl:col-span-1"
+            className="col-span-2 @min-[36rem]/page:col-span-4 @min-[58rem]/page:col-span-1"
             id={prefix + "-search"}
             label="Search subscriptions"
           >

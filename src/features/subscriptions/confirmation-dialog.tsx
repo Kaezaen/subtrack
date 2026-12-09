@@ -35,9 +35,9 @@ export function ConfirmationDialog({
       }}
     >
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-(--scrim)" />
+        <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-(--scrim) duration-(--duration-fast) motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0" />
         <AlertDialog.Content
-          className="fixed inset-x-4 top-1/2 z-[61] mx-auto max-h-[calc(100dvh-2rem)] max-w-md -translate-y-1/2 overflow-y-auto rounded-lg border bg-popover p-5 text-popover-foreground shadow-(--elevation-overlay) sm:p-6"
+          className="confirmation-panel fixed inset-x-4 top-1/2 z-[61] mx-auto max-w-md -translate-y-1/2 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-5 text-popover-foreground shadow-(--elevation-overlay) duration-(--duration-fast) ease-(--ease-shell) motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 sm:p-6"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             onRestoreFocus()

@@ -1,6 +1,6 @@
 # Subtrack development roadmap
 
-All five core MVP routes are implemented and verified through Phase 07. Phases 08–10 cover refinement and release readiness.
+All five core MVP routes passed the Phase 09 release-candidate checks. Phase 10 covers the public release with owner approval.
 
 | Phase | Milestone                                 | Status    | Tasks and acceptance criteria                                                                                                                                                                                  |
 | ----- | ----------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,6 +11,6 @@ All five core MVP routes are implemented and verified through Phase 07. Phases 0
 | 05    | Subscription management                   | Completed | Connect the store to subscription listing, details, CRUD, lifecycle changes, search, filters, and sorting. Verify form previews, local persistence, keyboard workflows, and responsive layouts.                |
 | 06    | Dashboard and analytics                   | Completed | Deliver recurring metrics, upcoming windows, interactive scheduled projections, breakdowns, rankings, and insights. Verify incomplete currency data, accessible alternatives, and responsive layouts.          |
 | 07    | Calendar and Settings                     | Completed | Deliver the billing calendar, appearance and currency preferences, exchange rates, backup export and restore, storage recovery, and confirmed reset. Verify accessibility, responsiveness, and data integrity. |
-| 08    | Design refinement                         | Planned   | Refine visual consistency, usability, and accessibility across the verified MVP routes.                                                                                                                        |
-| 09    | Persistence resilience                    | Planned   | Refine multi-tab conflict feedback and recovery in the versioned domain store.                                                                                                                                 |
-| 10    | Quality and release readiness             | Planned   | Verify MVP scenarios, accessibility, privacy, and static routing. Complete the production build and release documentation. Push or deploy only with explicit approval.                                         |
+| 08    | Design refinement and UX polish           | Completed | Refine page hierarchy, financial presentation, forms, chart readability, navigation to Settings sections, and accessible interactions. Verify both themes, responsive layouts, and data workflows.             |
+| 09    | Quality assurance and release readiness   | Completed | Verify financial correctness, data integrity, browser compatibility, accessibility, privacy, performance, and static hosting readiness. Record the decision in the [QA report](QA.md).                         |
+| 10    | Public release                            | Planned   | Verify CI for the approved release commit and the hosted production environment. Push, tag, publish, or deploy only with explicit approval.                                                                    |

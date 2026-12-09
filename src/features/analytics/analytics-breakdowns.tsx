@@ -13,7 +13,10 @@ import {
   TotalCell,
 } from "@/features/spending/spending-ui"
 import { ServiceIcon } from "@/features/subscriptions/subscription-list"
-import { frequencyLabels } from "@/features/subscriptions/subscription-model"
+import {
+  formatPriceParts,
+  frequencyLabels,
+} from "@/features/subscriptions/subscription-model"
 
 type Report = ReturnType<typeof getRecurringSpendingReport>
 
@@ -64,6 +67,7 @@ export function CategoryAnalytics({
             "Annual projection",
             "Monthly share",
           ]}
+          numericColumns={[1, 2, 3, 4]}
           rows={rows.map((row) => ({
             id: row.categoryId,
             cells: [
@@ -128,6 +132,7 @@ export function FrequencyDistribution({
       <ReportTable
         label="Active subscription count and monthly cost by billing frequency"
         headings={["Frequency", "Active subscriptions", "Monthly estimate"]}
+        numericColumns={[1, 2]}
         rows={groups.map(
           ({ billingFrequency, activeSubscriptionCount, monthly }) => ({
             id: billingFrequency,
@@ -179,9 +184,14 @@ export function ExpenseRanking({
               "Monthly estimate",
               "Monthly share",
             ]}
+            numericColumns={[1, 3, 4]}
             rows={entries.slice(0, limit).flatMap((entry, index) => {
               const record = records.get(entry.subscriptionId)
               if (!record) return []
+              const { price, currencyLabel } = formatPriceParts(
+                record.amountMinor,
+                record.currency,
+              )
               return [
                 {
                   id: record.id,
@@ -199,10 +209,15 @@ export function ExpenseRanking({
                       </span>
                     </span>,
                     <span className="tabular-nums">
-                      {formatMinorUnits(record.amountMinor, record.currency)}{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {record.currency}
-                      </span>
+                      {price}
+                      {currencyLabel && (
+                        <>
+                          {" "}
+                          <span className="text-xs text-muted-foreground">
+                            {currencyLabel}
+                          </span>
+                        </>
+                      )}
                     </span>,
                     frequencyLabels[record.billingFrequency],
                     <span className="tabular-nums">

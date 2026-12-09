@@ -6,6 +6,7 @@ import {
   compareExactMinor,
   convertExactMinor,
   type ExactMinor,
+  formatMinorUnits,
   roundMinorUnits,
 } from "@/domain/money"
 import type {
@@ -26,6 +27,14 @@ export const statusLabels = {
   active: "Active",
   paused: "Paused",
   cancelled: "Cancelled",
+}
+
+export function formatPriceParts(
+  amountMinor: number | bigint,
+  currency: CurrencyCode,
+) {
+  const price = formatMinorUnits(amountMinor, currency)
+  return { price, currencyLabel: price.includes(currency) ? null : currency }
 }
 
 export function lifecycleActions(

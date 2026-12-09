@@ -6,7 +6,7 @@ Subtrack is a privacy-first subscription manager for tracking recurring expenses
 
 ## Development status
 
-All five core MVP routes are implemented and verified through Phase 07.
+All five core MVP routes passed the Phase 09 release-candidate checks. See the [QA report](docs/QA.md) for the release decision, test results, and verification limits.
 
 The app includes a responsive shell with light, dark, and system themes, appearance settings, and subscription management at `/subscriptions`.
 

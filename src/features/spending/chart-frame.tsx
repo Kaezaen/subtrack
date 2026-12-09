@@ -21,23 +21,12 @@ class ChartErrorBoundary extends Component<
   }
 }
 
-export function ChartFrame({
-  children,
-  loadingClassName,
-}: {
-  children: ReactNode
-  loadingClassName: string
-}) {
+export function ChartFrame({ children }: { children: ReactNode }) {
   return (
     <ChartErrorBoundary>
       <Suspense
         fallback={
-          <p
-            role="status"
-            className={
-              loadingClassName + " py-3 text-small text-muted-foreground"
-            }
-          >
+          <p role="status" className="py-3 text-small text-muted-foreground">
             Loading chart…
           </p>
         }

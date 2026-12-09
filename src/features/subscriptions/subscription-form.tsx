@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import { ChevronDown } from "lucide-react"
 import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 import { useBlocker } from "react-router"
@@ -10,7 +11,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { type CurrencyCode, currencyCodes } from "@/domain/currencies"
+import {
+  type CurrencyCode,
+  currencyCodes,
+  currencyFractionDigits,
+} from "@/domain/currencies"
 import { formatMinorUnits } from "@/domain/money"
 import {
   billingDateSchema,
@@ -77,6 +82,7 @@ export function SubscriptionForm({
   )
   const [discardOpen, setDiscardOpen] = useState(false)
   const pendingRef = useRef(false)
+  const sheetRef = useRef<HTMLDivElement>(null)
   const discardTrigger = useRef<HTMLElement | null>(null)
   const dirty = (Object.keys(initial) as DraftField[]).some(
     (field) => initial[field] !== draft[field],
@@ -84,6 +90,10 @@ export function SubscriptionForm({
   const navigation = useBlocker(dirty)
   const status = record?.status ?? "active"
   const price = parsePrice(draft.price, draft.currency)
+  const wholeUnits = currencyFractionDigits[draft.currency] === 0
+  const priceHint = wholeUnits
+    ? "Use whole units, such as 1200."
+    : "Up to 2 decimal places, such as 12.50."
   const dateValid = billingDateSchema.safeParse(draft.firstBillingDate).success
   const preview =
     "amountMinor" in price && dateValid
@@ -130,6 +140,7 @@ export function SubscriptionForm({
       "aria-describedby": descriptions.join(" ") || undefined,
     }
   }
+  const priceFeedbackId = fieldId("price") + "-feedback"
 
   function change<K extends DraftField>(field: K, value: Draft[K]) {
     setDraft((previous) => ({ ...previous, [field]: value }))
@@ -194,7 +205,18 @@ export function SubscriptionForm({
       }}
     >
       <SheetContent
+        ref={sheetRef}
         className={sheetLayout}
+        onOpenAutoFocus={(event) => {
+          if (!window.matchMedia?.("(pointer: coarse)").matches) return
+          const closeButton =
+            sheetRef.current?.querySelector<HTMLButtonElement>(
+              '[data-slot="sheet-close"]',
+            )
+          if (!closeButton) return
+          event.preventDefault()
+          closeButton.focus()
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           onRestoreFocus()
@@ -213,7 +235,7 @@ export function SubscriptionForm({
           className="flex min-h-0 flex-1 flex-col"
           onSubmit={submit}
         >
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <div className="min-h-0 flex-1 scroll-py-3 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <Field {...fieldProps("name")} label="Service name">
               <input
                 {...controlProps("name")}
@@ -224,10 +246,11 @@ export function SubscriptionForm({
               />
             </Field>
             <div className="grid grid-cols-2 items-start gap-4">
-              <Field {...fieldProps("price")} label="Price">
+              <Field id={fieldId("price")} label="Price">
                 <input
                   {...controlProps("price")}
-                  inputMode="decimal"
+                  aria-describedby={priceFeedbackId}
+                  inputMode={wholeUnits ? "numeric" : "decimal"}
                   value={draft.price}
                   required
                   autoComplete="off"
@@ -254,6 +277,16 @@ export function SubscriptionForm({
                   ))}
                 </select>
               </Field>
+              <p
+                id={priceFeedbackId}
+                aria-live="polite"
+                className={cn(
+                  "col-span-2 -mt-2 min-h-[2lh] text-xs",
+                  errors.price ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {errors.price ?? priceHint}
+              </p>
               {draft.currency !== initial.currency && (
                 <p
                   id={fieldId("currency") + "-hint"}
@@ -331,7 +364,7 @@ export function SubscriptionForm({
                 Billing preview
               </h3>
               {preview ? (
-                <dl className="mt-2 grid gap-2 sm:grid-cols-3">
+                <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">
                       Monthly estimate
@@ -348,7 +381,7 @@ export function SubscriptionForm({
                       {formatMinorUnits(preview.annual, draft.currency)}
                     </dd>
                   </div>
-                  <div>
+                  <div className="col-span-2 border-t pt-2 sm:col-span-1 sm:border-0 sm:pt-0">
                     <dt className="text-xs text-muted-foreground">
                       Next billing
                     </dt>

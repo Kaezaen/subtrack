@@ -149,19 +149,21 @@ export function CategoryBreakdown({
           </div>
           {rows.some((row) => row.exactKnownAnnual.numerator > 0n) ? (
             <div className="grid min-w-0 items-start gap-2 min-[540px]:grid-cols-[minmax(8rem,0.85fr)_minmax(0,1.15fr)]">
-              <ChartFrame loadingClassName="min-h-44">
-                <CategoryDonut
-                  currency={total.currency}
-                  data={rows.map((row) => ({
-                    id: row.categoryId,
-                    label: row.name,
-                    fill: row.color,
-                    amountMinor: row[mode].amountMinor,
-                    exactWeight: row.exactKnownAnnual,
-                    incomplete: !row[mode].complete,
-                  }))}
-                />
-              </ChartFrame>
+              <div className="mx-auto aspect-square w-full max-w-60 min-w-0">
+                <ChartFrame>
+                  <CategoryDonut
+                    currency={total.currency}
+                    data={rows.map((row) => ({
+                      id: row.categoryId,
+                      label: row.name,
+                      fill: row.color,
+                      amountMinor: row[mode].amountMinor,
+                      exactWeight: row.exactKnownAnnual,
+                      incomplete: !row[mode].complete,
+                    }))}
+                  />
+                </ChartFrame>
+              </div>
               {legend}
             </div>
           ) : (

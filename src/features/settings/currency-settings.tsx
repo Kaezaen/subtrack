@@ -21,6 +21,7 @@ import {
   fieldControl,
 } from "@/features/subscriptions/subscription-controls"
 import type { DomainState, DomainStore } from "@/state/domain-store"
+import { SettingsSectionHeading, settingsSections } from "./settings-sections"
 
 const currencyNames = new Intl.DisplayNames("en", { type: "currency" })
 const weekStartLabels: Record<WeekStart, string> = {
@@ -28,7 +29,6 @@ const weekStartLabels: Record<WeekStart, string> = {
   monday: "Monday",
 }
 const panelClass = "max-w-3xl [--card-spacing:var(--panel-spacing)]"
-const headingClass = "text-section-title font-semibold tracking-[-0.025em]"
 
 type SettingsResult = Awaited<ReturnType<DomainState["updatePreferences"]>>
 type RunSettingsMutation = (
@@ -142,12 +142,12 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
 
   return (
     <>
-      <section aria-labelledby={id + "-heading"}>
+      <section aria-labelledby={settingsSections.currency.id}>
         <Card className={panelClass}>
           <CardHeader>
-            <h2 id={id + "-heading"} className={headingClass}>
+            <SettingsSectionHeading id={settingsSections.currency.id}>
               Currency and regional preferences
-            </h2>
+            </SettingsSectionHeading>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -317,12 +317,12 @@ function ManualExchangeRates({
   }
 
   return (
-    <section aria-labelledby={id + "-heading"}>
+    <section aria-labelledby={settingsSections.exchangeRates.id}>
       <Card className={panelClass}>
         <CardHeader>
-          <h2 id={id + "-heading"} className={headingClass}>
+          <SettingsSectionHeading id={settingsSections.exchangeRates.id}>
             Manual exchange rates
-          </h2>
+          </SettingsSectionHeading>
           <CardDescription className="max-w-prose">
             Enter how many{" "}
             <strong className="font-semibold text-foreground">

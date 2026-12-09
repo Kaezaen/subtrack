@@ -5,7 +5,7 @@ export const fieldControl =
   "min-h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm text-card-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring aria-invalid:border-destructive"
 
 export const sheetLayout =
-  "gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+  "subscription-sheet gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
 
 export type Feedback = { message: string; error?: boolean }
 

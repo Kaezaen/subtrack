@@ -60,6 +60,7 @@ export function CalendarGrid({
   onMoveFocus: (date: string) => void
 }) {
   const heading = useId()
+  const keyboardHelp = useId()
   const grid = useRef<HTMLDivElement>(null)
   const weekdays =
     weekStart === "monday" ? [...dayNames.slice(1), dayNames[0]] : dayNames
@@ -170,7 +171,16 @@ export function CalendarGrid({
           </Button>
         </div>
       </header>
-      <div ref={grid} role="grid" aria-labelledby={heading}>
+      <p id={keyboardHelp} className="sr-only">
+        Use the arrow keys to move between dates, Enter to select, or Page Up
+        and Page Down to change months.
+      </p>
+      <div
+        ref={grid}
+        role="grid"
+        aria-labelledby={heading}
+        aria-describedby={keyboardHelp}
+      >
         <div role="row" className="grid grid-cols-7 border-b bg-muted/35">
           {weekdays.map((name) => (
             <div
@@ -225,7 +235,7 @@ export function CalendarGrid({
                       (active ? ", selected" : "")
                     }
                     className={cn(
-                      "flex h-full min-h-14 w-full min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:min-h-23 sm:items-stretch sm:p-1.5",
+                      "flex h-full min-h-14 w-full min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent sm:min-h-23 sm:items-stretch sm:p-1.5",
                       outside && "bg-muted/25 text-muted-foreground",
                       active &&
                         "bg-accent text-accent-foreground shadow-[inset_0_0_0_2px_var(--primary)] forced-colors:outline-2 forced-colors:-outline-offset-2",
@@ -281,6 +291,15 @@ export function CalendarGrid({
           </div>
         ))}
       </div>
+      {occurrences.size > 0 && (
+        <p className="flex items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground sm:hidden">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-current"
+          />
+          Counts show scheduled payments.
+        </p>
+      )}
     </section>
   )
 }

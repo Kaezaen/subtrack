@@ -76,6 +76,26 @@ afterEach(() => {
 })
 
 describe("subscription management", () => {
+  it("updates the next billing date when the local day changes while the page is open", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      vi.setSystemTime(new Date(2028, 1, 29, 23, 59))
+      seed(subscription({ firstBillingDate: "2028-02-29" }))
+      const store = createDomainStore({ getStorage: () => localStorage })
+      const router = createMemoryRouter([
+        { path: "/", element: <SubscriptionsPage store={store} /> },
+      ])
+      render(<RouterProvider router={router} />)
+
+      expect(screen.getByText("Feb 29, 2028")).toBeVisible()
+      vi.setSystemTime(new Date(2028, 2, 1, 0, 1))
+      fireEvent.focus(window)
+      expect(screen.getByText("Mar 29, 2028")).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("validates, previews month-end, accepts one submission, and hydrates on reopening", async () => {
     const { store, unmount } = renderSubscriptions()
     fireEvent.click(
@@ -84,13 +104,18 @@ describe("subscription management", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Add subscription",
     })
+    const price = within(dialog).getByLabelText("Price", { exact: true })
+    expect(price).toHaveAccessibleDescription(/Up to 2 decimal places/)
+    setField(dialog, "Currency", "JPY")
+    expect(price).toHaveAccessibleDescription(/Use whole units/)
+    expect(price).toHaveAttribute("inputmode", "numeric")
+    setField(dialog, "Currency", "IDR")
     setField(dialog, "Price", "19.999")
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Add subscription" }),
     )
-    const price = within(dialog).getByLabelText("Price", { exact: true })
     expect(price).toHaveAttribute("aria-invalid", "true")
-    expect(price).toHaveAccessibleDescription(/decimal places/)
+    expect(price).toHaveAccessibleDescription(/at most 2 decimal places/i)
     expect(price).toHaveValue("19.999")
     expect(store.getState().data.subscriptions).toHaveLength(0)
 

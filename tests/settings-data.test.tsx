@@ -363,7 +363,9 @@ describe("Settings backup and restore", () => {
     })
     expect(storage.getItem(domainStorageKey)).toBe(initial)
     failWrites()
-    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }))
+    const retry = screen.getByRole("button", { name: "Retry saving" })
+    retry.focus()
+    fireEvent.click(retry)
     expect(
       await screen.findByText("This tab’s data is now saved."),
     ).toBeVisible()
@@ -374,6 +376,29 @@ describe("Settings backup and restore", () => {
     expect(
       screen.queryByRole("button", { name: "Download raw data" }),
     ).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Export backup" }),
+      ).toHaveFocus(),
+    )
+  })
+
+  it("moves focus to backup export after loading repaired storage directly", async () => {
+    const { store, storage } = createStorage("{invalid")
+    render(<DataManagement store={store} />)
+    storage.setItem(domainStorageKey, JSON.stringify(existing))
+
+    const reload = screen.getByRole("button", { name: "Reload saved data" })
+    reload.focus()
+    fireEvent.click(reload)
+
+    expect(await screen.findByText("Saved data loaded.")).toBeVisible()
+    expect(store.getState().data).toEqual(existing)
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Export backup" }),
+      ).toHaveFocus(),
+    )
   })
 
   it("requires exact confirmation, preserves unrelated storage, and distinguishes unsaved reset", async () => {

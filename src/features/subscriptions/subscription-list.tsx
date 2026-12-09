@@ -15,7 +15,7 @@ import {
   Shapes,
   Sparkles,
 } from "lucide-react"
-import { useRef } from "react"
+import { useId, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -26,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { CurrencyCode } from "@/domain/currencies"
-import { formatMinorUnits } from "@/domain/money"
 import type {
   Category,
   Subscription,
@@ -34,6 +33,7 @@ import type {
 } from "@/domain/schemas"
 import {
   formatBillingDate,
+  formatPriceParts,
   frequencyLabels,
   lifecycleActions,
   statusLabels,
@@ -188,8 +188,10 @@ function RowActions({
 }
 
 const headerCell = "px-2 py-3 text-left text-xs font-medium"
-const bodyCell = "min-w-0 px-0 py-0 align-middle md:px-2 md:py-3"
-const mobileLabel = "mb-0.5 block text-xs text-muted-foreground md:hidden"
+const bodyCell =
+  "min-w-0 px-0 py-0 align-middle @min-[44rem]/page:px-2 @min-[44rem]/page:py-3"
+const mobileLabel =
+  "mb-0.5 block text-xs text-muted-foreground @min-[44rem]/page:hidden"
 
 export function SubscriptionList({
   rows,
@@ -202,13 +204,17 @@ export function SubscriptionList({
   isCostSort: boolean
   onAction: OnSubscriptionAction
 }) {
+  const listId = useId()
   return (
     <div className="rounded-lg border bg-card text-card-foreground">
-      <table role="table" className="block w-full border-collapse md:table">
+      <table
+        role="table"
+        className="block w-full border-collapse @min-[44rem]/page:table"
+      >
         <caption className="sr-only">Subscriptions</caption>
         <thead
           role="rowgroup"
-          className="sr-only text-muted-foreground md:not-sr-only md:table-header-group"
+          className="sr-only text-muted-foreground @min-[44rem]/page:not-sr-only @min-[44rem]/page:table-header-group"
         >
           <tr role="row">
             <th
@@ -218,7 +224,11 @@ export function SubscriptionList({
             >
               Service
             </th>
-            <th role="columnheader" scope="col" className={headerCell}>
+            <th
+              role="columnheader"
+              scope="col"
+              className={headerCell + " @min-[44rem]/page:text-right"}
+            >
               Price
             </th>
             <th role="columnheader" scope="col" className={headerCell}>
@@ -237,99 +247,119 @@ export function SubscriptionList({
         </thead>
         <tbody
           role="rowgroup"
-          className="block divide-y md:table-row-group md:border-t"
+          className="block divide-y @min-[44rem]/page:table-row-group @min-[44rem]/page:border-t"
         >
-          {rows.map(({ record, category, nextBillingDate, missingRate }) => (
-            <tr
-              key={record.id}
-              role="row"
-              className="relative grid grid-cols-2 gap-x-3 gap-y-3 px-4 py-4 md:table-row"
-            >
-              <td
-                role="cell"
-                className={bodyCell + " col-span-2 pr-11 md:pl-4"}
+          {rows.map(({ record, category, nextBillingDate, missingRate }) => {
+            const { price, currencyLabel } = formatPriceParts(
+              record.amountMinor,
+              record.currency,
+            )
+            const categoryId = category ? listId + "-" + record.id : undefined
+            return (
+              <tr
+                key={record.id}
+                role="row"
+                className="relative grid grid-cols-2 gap-x-3 gap-y-3 px-4 py-4 @min-[44rem]/page:table-row"
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <ServiceIcon record={record} category={category} />
-                  <div className="flex min-w-0 flex-col items-start">
+                <td
+                  role="cell"
+                  className={
+                    bodyCell + " col-span-2 pr-11 @min-[44rem]/page:pl-4"
+                  }
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ServiceIcon record={record} category={category} />
                     <button
                       type="button"
-                      className="inline-flex min-h-11 items-center rounded text-left text-sm font-semibold [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
+                      className="group flex min-h-11 min-w-0 flex-col justify-center gap-0.5 rounded py-0.5 text-left text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
                       aria-label={"View details for " + record.name}
+                      aria-describedby={categoryId}
                       onClick={(event) =>
                         onAction("detail", record.id, event.currentTarget)
                       }
                     >
-                      <span>{record.name}</span>
+                      <span className="font-semibold group-hover:underline">
+                        {record.name}
+                      </span>
+                      {category && (
+                        <span
+                          id={categoryId}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {category.name}
+                        </span>
+                      )}
                     </button>
-                    <span className="-mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                      {category?.name}
-                    </span>
                   </div>
-                </div>
-              </td>
-              <td role="cell" className={bodyCell}>
-                <span className={mobileLabel} aria-hidden="true">
-                  Price
-                </span>
-                <span className="block text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
-                  {formatMinorUnits(record.amountMinor, record.currency)}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {record.currency}
-                </span>
-                {isCostSort &&
-                  missingRate &&
-                  record.currency !== baseCurrency && (
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      No {record.currency} to {baseCurrency} rate
+                </td>
+                <td
+                  role="cell"
+                  className={bodyCell + " @min-[44rem]/page:text-right"}
+                >
+                  <span className={mobileLabel} aria-hidden="true">
+                    Price
+                  </span>
+                  <span className="block text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
+                    {price}
+                  </span>
+                  {currencyLabel && (
+                    <span className="block text-xs text-muted-foreground">
+                      {currencyLabel}
                     </span>
                   )}
-              </td>
-              <td role="cell" className={bodyCell}>
-                <span className={mobileLabel} aria-hidden="true">
-                  Frequency
-                </span>
-                <span className="text-sm">
-                  {frequencyLabels[record.billingFrequency]}
-                </span>
-              </td>
-              <td role="cell" className={bodyCell}>
-                <span className={mobileLabel} aria-hidden="true">
-                  Next billing
-                </span>
-                {nextBillingDate ? (
-                  <time
-                    dateTime={nextBillingDate}
-                    className="text-sm tabular-nums"
-                  >
-                    {formatBillingDate(nextBillingDate)}
-                  </time>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <CalendarX
-                      size={14}
-                      className="shrink-0"
-                      aria-hidden="true"
-                    />
-                    No upcoming date
+                  {isCostSort &&
+                    missingRate &&
+                    record.currency !== baseCurrency && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        No {record.currency} to {baseCurrency} rate
+                      </span>
+                    )}
+                </td>
+                <td role="cell" className={bodyCell}>
+                  <span className={mobileLabel} aria-hidden="true">
+                    Frequency
                   </span>
-                )}
-              </td>
-              <td role="cell" className={bodyCell}>
-                <span className={mobileLabel} aria-hidden="true">
-                  Status
-                </span>
-                <StatusIndicator status={record.status} />
-              </td>
-              <td
-                role="cell"
-                className="absolute top-3 right-2 md:static md:pr-2 md:text-right"
-              >
-                <RowActions record={record} onAction={onAction} />
-              </td>
-            </tr>
-          ))}
+                  <span className="text-sm">
+                    {frequencyLabels[record.billingFrequency]}
+                  </span>
+                </td>
+                <td role="cell" className={bodyCell}>
+                  <span className={mobileLabel} aria-hidden="true">
+                    Next billing
+                  </span>
+                  {nextBillingDate ? (
+                    <time
+                      dateTime={nextBillingDate}
+                      className="text-sm tabular-nums"
+                    >
+                      {formatBillingDate(nextBillingDate)}
+                    </time>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <CalendarX
+                        size={14}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                      No upcoming date
+                    </span>
+                  )}
+                </td>
+                <td role="cell" className={bodyCell}>
+                  <span className={mobileLabel} aria-hidden="true">
+                    Status
+                  </span>
+                  <StatusIndicator status={record.status} />
+                </td>
+                <td
+                  role="cell"
+                  className="absolute top-3 right-2 @min-[44rem]/page:static @min-[44rem]/page:pr-2 @min-[44rem]/page:text-right"
+                >
+                  <RowActions record={record} onAction={onAction} />
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>

@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { getNextBillingDate } from "@/domain/billing"
-import { formatMinorUnits } from "@/domain/money"
 import type { SubscriptionCreateInput } from "@/domain/schemas"
 import {
   getRecurringSpendingReport,
@@ -28,6 +27,7 @@ import { SubscriptionForm } from "@/features/subscriptions/subscription-form"
 import { ServiceIcon } from "@/features/subscriptions/subscription-list"
 import {
   formatBillingDate,
+  formatPriceParts,
   frequencyLabels,
 } from "@/features/subscriptions/subscription-model"
 import { domainStore } from "@/state/browser-domain-store"
@@ -132,13 +132,7 @@ export function OverviewPage({
               count: nextSeven.occurrences.length,
             }}
           />
-          <div className="grid items-start gap-(--panel-gap) xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <CategoryBreakdown
-              groups={report.categories}
-              categories={categories}
-              monthly={report.summary.monthly}
-              annual={report.summary.annual}
-            />
+          <div className="grid items-start gap-(--panel-gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             <UpcomingPayments
               today={today}
               window={upcomingWindow}
@@ -147,6 +141,12 @@ export function OverviewPage({
               categories={categoryById}
               settings={settings}
               upcoming={upcoming}
+            />
+            <CategoryBreakdown
+              groups={report.categories}
+              categories={categories}
+              monthly={report.summary.monthly}
+              annual={report.summary.annual}
             />
           </div>
           <SpendingPanel
@@ -183,6 +183,10 @@ export function OverviewPage({
                 >
                   {activePreview.map(({ record, next }) => {
                     const category = categoryById.get(record.categoryId)
+                    const { price, currencyLabel } = formatPriceParts(
+                      record.amountMinor,
+                      record.currency,
+                    )
                     return (
                       <li
                         key={record.id}
@@ -198,14 +202,9 @@ export function OverviewPage({
                           </div>
                         </div>
                         <div className="text-right tabular-nums [overflow-wrap:anywhere]">
-                          <p className="font-medium">
-                            {formatMinorUnits(
-                              record.amountMinor,
-                              record.currency,
-                            )}
-                          </p>
+                          <p className="font-medium">{price}</p>
                           <p className="text-xs text-muted-foreground">
-                            {record.currency} ·{" "}
+                            {currencyLabel && currencyLabel + " · "}
                             {frequencyLabels[record.billingFrequency]}
                           </p>
                         </div>

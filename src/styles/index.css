@@ -212,7 +212,9 @@
 }
 
 .page-content {
+  container: page / inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--section-gap);
   padding-block: clamp(1.75rem, 3.7vw, 3.25rem)
     calc(2.5rem + env(safe-area-inset-bottom));
@@ -236,6 +238,22 @@
 
 .mobile-sheet nav {
   overscroll-behavior: contain;
+}
+
+.subscription-sheet {
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.subscription-sheet [data-slot="sheet-close"] {
+  inset-block-start: calc(0.625rem + env(safe-area-inset-top));
+  inset-inline-end: calc(0.625rem + env(safe-area-inset-right));
+}
+
+.confirmation-panel {
+  max-height: calc(
+    100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
 }
 
 [data-slot="dropdown-menu-content"] {

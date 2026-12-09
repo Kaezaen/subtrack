@@ -26,6 +26,7 @@ import {
 } from "./subscription-list"
 import {
   formatBillingDate,
+  formatPriceParts,
   frequencyLabels,
   lifecycleActions,
   subscriptionPreview,
@@ -69,6 +70,10 @@ export function SubscriptionDetails({
   onRestoreFocus: () => void
 }) {
   const preview = subscriptionPreview(record, today)
+  const { price, currencyLabel } = formatPriceParts(
+    record.amountMinor,
+    record.currency,
+  )
   return (
     <Sheet
       open
@@ -95,8 +100,10 @@ export function SubscriptionDetails({
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <dl className="grid grid-cols-2 gap-4">
             <Detail label="Price">
-              {formatMinorUnits(record.amountMinor, record.currency)}{" "}
-              <span className="text-muted-foreground">{record.currency}</span>
+              {price}
+              {currencyLabel && (
+                <span className="text-muted-foreground"> {currencyLabel}</span>
+              )}
             </Detail>
             <Detail label="Status">
               <StatusIndicator status={record.status} />

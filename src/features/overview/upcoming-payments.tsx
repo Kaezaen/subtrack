@@ -16,7 +16,10 @@ import {
   WindowControls,
 } from "@/features/spending/spending-ui"
 import { ServiceIcon } from "@/features/subscriptions/subscription-list"
-import { formatBillingDate } from "@/features/subscriptions/subscription-model"
+import {
+  formatBillingDate,
+  formatPriceParts,
+} from "@/features/subscriptions/subscription-model"
 
 export const upcomingWindows = [
   { value: "7", label: "7 days" },
@@ -86,6 +89,10 @@ export function UpcomingPayments({
           {occurrences.slice(0, limit).map((payment) => {
             const record = records.get(payment.subscriptionId)
             if (!record) return null
+            const { price, currencyLabel } = formatPriceParts(
+              payment.amountMinor,
+              payment.currency,
+            )
             const alternate =
               payment.currency === settings.baseCurrency
                 ? null
@@ -121,24 +128,24 @@ export function UpcomingPayments({
                   </p>
                 </div>
                 <div className="max-w-[42%] text-right text-small tabular-nums [overflow-wrap:anywhere]">
-                  <p className="font-medium">
-                    {formatMinorUnits(payment.amountMinor, payment.currency)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {payment.currency}
-                    {alternate?.status === "converted" && (
-                      <span className="block">
-                        ≈{" "}
-                        {formatMinorUnits(
-                          alternate.amountMinor,
-                          alternate.currency,
-                        )}
-                      </span>
-                    )}
-                    {alternate?.status === "missing-rate" && (
-                      <span className="block">Rate unavailable</span>
-                    )}
-                  </p>
+                  <p className="font-medium">{price}</p>
+                  {(currencyLabel || alternate) && (
+                    <p className="text-xs text-muted-foreground">
+                      {currencyLabel}
+                      {alternate?.status === "converted" && (
+                        <span className="block">
+                          ≈{" "}
+                          {formatMinorUnits(
+                            alternate.amountMinor,
+                            alternate.currency,
+                          )}
+                        </span>
+                      )}
+                      {alternate?.status === "missing-rate" && (
+                        <span className="block">Rate unavailable</span>
+                      )}
+                    </p>
+                  )}
                 </div>
               </li>
             )

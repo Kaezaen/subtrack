@@ -1,13 +1,16 @@
 import type { ReactNode } from "react"
+import { cn } from "@/lib/utils"
 import { reportCell } from "./spending-ui"
 
 export function ReportTable({
   label,
   headings,
+  numericColumns,
   rows,
 }: {
   label: string
   headings: readonly string[]
+  numericColumns?: readonly number[]
   rows: readonly { id: string; cells: readonly ReactNode[] }[]
 }) {
   return (
@@ -18,12 +21,16 @@ export function ReportTable({
         className="sr-only text-muted-foreground sm:not-sr-only sm:table-header-group"
       >
         <tr role="row" className="border-b">
-          {headings.map((heading) => (
+          {headings.map((heading, index) => (
             <th
               key={heading}
               role="columnheader"
               scope="col"
-              className={reportCell + " font-medium"}
+              className={cn(
+                reportCell,
+                "font-medium",
+                numericColumns?.includes(index) && "sm:text-right",
+              )}
             >
               {heading}
             </th>
@@ -48,7 +55,10 @@ export function ReportTable({
               <td
                 key={headings[index + 1]}
                 role="cell"
-                className="min-w-0 align-top text-small [overflow-wrap:anywhere] sm:px-2 sm:py-2.5 sm:last:pr-0"
+                className={cn(
+                  "min-w-0 align-top text-small [overflow-wrap:anywhere] sm:px-2 sm:py-2.5 sm:last:pr-0",
+                  numericColumns?.includes(index + 1) && "sm:text-right",
+                )}
               >
                 <span
                   aria-hidden="true"

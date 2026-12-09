@@ -20,6 +20,7 @@ import {
   decodeDomainSnapshot,
   type PersistenceIssue,
 } from "@/storage/domain-persistence"
+import { SettingsSectionHeading, settingsSections } from "./settings-sections"
 
 // At the schema limit, 2,000 records can exceed 5 MiB after Unicode and JSON escaping.
 const maximumBackupMiB = 40
@@ -231,6 +232,8 @@ export function DataManagement({ store }: { store: DomainStore }) {
 
   async function run(action: "restore" | "reload" | "retry") {
     if (busy.current) return
+    const recoveryTrigger = dialog ? null : document.activeElement
+    let recoverySucceeded = false
     busy.current = true
     setPending(true)
     setFeedback(null)
@@ -253,6 +256,7 @@ export function DataManagement({ store }: { store: DomainStore }) {
         )
       } else if (action === "reload") {
         const loaded = await state.reloadDomainData()
+        recoverySucceeded = loaded
         setFeedback(
           loaded
             ? { message: "Saved data loaded." }
@@ -264,6 +268,7 @@ export function DataManagement({ store }: { store: DomainStore }) {
         )
       } else if (action === "retry") {
         const saved = await state.retryPersistence()
+        recoverySucceeded = saved
         setFeedback(
           saved
             ? { message: "This tab’s data is now saved." }
@@ -285,15 +290,25 @@ export function DataManagement({ store }: { store: DomainStore }) {
     } finally {
       busy.current = false
       setPending(false)
+      if (recoverySucceeded && recoveryTrigger) {
+        requestAnimationFrame(() => {
+          if (
+            !recoveryTrigger.isConnected &&
+            document.activeElement === document.body
+          ) {
+            exportButton.current?.focus()
+          }
+        })
+      }
     }
   }
 
   return (
     <Card className="[--card-spacing:var(--panel-spacing)]">
       <CardHeader>
-        <h2 className="text-section-title font-semibold tracking-[-0.025em]">
+        <SettingsSectionHeading id={settingsSections.dataManagement.id}>
           Data management
-        </h2>
+        </SettingsSectionHeading>
         <CardDescription>
           Back up or restore subscriptions, categories, and billing preferences.
         </CardDescription>
@@ -511,9 +526,9 @@ export function DataReset({ store }: { store: DomainStore }) {
   return (
     <Card className="border-destructive/40 [--card-spacing:var(--panel-spacing)]">
       <CardHeader>
-        <h2 className="text-section-title font-semibold tracking-[-0.025em]">
+        <SettingsSectionHeading id={settingsSections.reset.id}>
           Data reset
-        </h2>
+        </SettingsSectionHeading>
         <CardDescription>
           Remove subscriptions and restore the default categories and billing
           preferences.

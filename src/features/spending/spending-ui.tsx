@@ -8,9 +8,14 @@ import {
 } from "lucide-react"
 import { ToggleGroup } from "radix-ui"
 import { type ReactNode, useId } from "react"
+import { Link } from "react-router"
+import { navigation } from "@/app/navigation"
 import { MetricCard } from "@/components/metric-card"
+import { Button } from "@/components/ui/button"
 import { formatMinorUnits } from "@/domain/money"
 import type { SpendingTotal } from "@/domain/spending"
+import { settingsSections } from "@/features/settings/settings-sections"
+import { formatPriceParts } from "@/features/subscriptions/subscription-model"
 
 export type RecurringSummary = {
   monthly: SpendingTotal
@@ -58,7 +63,7 @@ export function WindowControls<Value extends string>({
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="min-h-11 rounded-md border border-transparent px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:relative focus-visible:z-10 data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-sm sm:px-3 sm:text-sm forced-colors:data-[state=on]:border-[Highlight]"
+          className="min-h-11 rounded-md border border-transparent px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:relative focus-visible:z-10 data-[state=on]:border-primary/65 data-[state=on]:bg-accent data-[state=on]:font-semibold data-[state=on]:text-accent-foreground sm:px-3 sm:text-sm forced-colors:data-[state=on]:border-[Highlight]"
         >
           {option.label}
         </ToggleGroup.Item>
@@ -148,7 +153,7 @@ export function FinancialSummary({
       >
         <MetricCard
           icon={CircleDollarSign}
-          label="Monthly normalized spending"
+          label="Monthly estimate"
           value={formatTotal(summary.monthly)}
           description={statusDescription(
             summary.monthly,
@@ -157,7 +162,7 @@ export function FinancialSummary({
         />
         <MetricCard
           icon={TrendingUp}
-          label="Annual projected spending"
+          label="Annual projection"
           value={formatTotal(summary.annual)}
           description={statusDescription(
             summary.annual,
@@ -173,7 +178,7 @@ export function FinancialSummary({
         {upcoming && (
           <MetricCard
             icon={CalendarClock}
-            label="Scheduled in the next 7 days"
+            label="Next 7 days"
             value={formatTotal(upcoming.total)}
             description={statusDescription(
               upcoming.total,
@@ -188,6 +193,7 @@ export function FinancialSummary({
         <ConversionNotice
           total={summary.monthly}
           title="Monthly amounts awaiting conversion"
+          showRateLink
         />
       )}
     </section>
@@ -197,9 +203,11 @@ export function FinancialSummary({
 export function ConversionNotice({
   total,
   title,
+  showRateLink,
 }: {
   total: SpendingTotal
   title: string
+  showRateLink?: boolean
 }) {
   if (total.complete) return null
   const codes = total.unconverted.map(({ currency }) => currency).join(", ")
@@ -223,16 +231,27 @@ export function ConversionNotice({
           {title}{" "}
           <span className="tabular-nums">
             {total.unconverted
-              .map(
-                ({ currency, amountMinor }) =>
-                  formatMinorUnits(amountMinor, currency) +
-                  " (" +
-                  currency +
-                  ")",
-              )
+              .map(({ currency, amountMinor }) => {
+                const { price, currencyLabel } = formatPriceParts(
+                  amountMinor,
+                  currency,
+                )
+                return currencyLabel
+                  ? price + " (" + currencyLabel + ")"
+                  : price
+              })
               .join(", ")}
           </span>
         </p>
+        {showRateLink && (
+          <Button asChild variant="link" className="min-h-11 px-0 underline">
+            <Link
+              to={`${navigation.settings.path}#${settingsSections.exchangeRates.id}`}
+            >
+              Manage exchange rates
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -245,7 +264,12 @@ export function TotalCell({ total }: { total: SpendingTotal }) {
         {formatTotal(total)}
       </span>
       {!total.complete && total.amountMinor !== null && (
-        <span className="ml-1 text-xs text-muted-foreground">(partial)</span>
+        <>
+          {" "}
+          <span className="inline-block max-w-full text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            (partial)
+          </span>
+        </>
       )}
     </>
   )

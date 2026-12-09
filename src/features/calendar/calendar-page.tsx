@@ -30,6 +30,7 @@ import { SubscriptionDetails } from "@/features/subscriptions/subscription-detai
 import { ServiceIcon } from "@/features/subscriptions/subscription-list"
 import {
   formatBillingDate,
+  formatPriceParts,
   frequencyLabels,
 } from "@/features/subscriptions/subscription-model"
 import { domainStore } from "@/state/browser-domain-store"
@@ -64,6 +65,7 @@ function OccurrenceList({
         if (!record) return null
         const category = categories.get(record.categoryId)
         const { amountMinor, currency, date } = occurrence
+        const { price, currencyLabel } = formatPriceParts(amountMinor, currency)
         const converted =
           currency === settings.baseCurrency
             ? null
@@ -99,10 +101,10 @@ function OccurrenceList({
               </button>
             </div>
             <div className="min-w-0 pt-0.5 text-right tabular-nums [overflow-wrap:anywhere]">
-              <p className="font-medium">
-                {formatMinorUnits(amountMinor, currency)}
-              </p>
-              <p className="text-xs text-muted-foreground">{currency}</p>
+              <p className="font-medium">{price}</p>
+              {currencyLabel && (
+                <p className="text-xs text-muted-foreground">{currencyLabel}</p>
+              )}
               {converted?.status === "converted" && (
                 <p className="text-xs text-muted-foreground">
                   ≈{" "}
@@ -239,6 +241,7 @@ export function CalendarPage({
             <ConversionNotice
               total={monthTotal}
               title="Monthly amounts awaiting conversion"
+              showRateLink
             />
             {month.start.slice(0, 7) < today.slice(0, 7) && (
               <p className="mt-2 text-small text-muted-foreground">

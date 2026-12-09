@@ -49,15 +49,15 @@ Use self-hosted Geist Variable with system UI fallbacks and `font-display: swap`
 | Body              | 15 px    | 1.6         |
 | Small text        | 14 px    | 1.5         |
 | Caption           | 12 px    | 1.5         |
-| Financial values  | 28–36 px | 1.1         |
+| Financial values  | 18–30 px | 1.25        |
 
-Use tabular numerals for amounts, dates, statistics, and alignable values. Keep long descriptions on a readable measure and balance headings without forcing a single line.
+Use tabular numerals for amounts, dates, and statistics. Align financial columns to the right when rows carry comparable amounts. A value that already displays its ISO currency code needs no second code label. Keep the code beside symbol-only values where the currency may be ambiguous. Let long descriptions, service names, and exact values wrap within their columns. Use the available width of a metric cell to size its financial value and hide decorative icons when space is tight.
 
 ## Layout, spacing, and motion
 
 - Use a 4 px spacing grid. Page gutters are 16 px on phones, 24 px on tablets, and 32–48 px at desktop widths. Panels use 16, 20, or 24 px padding. Component corners use 6, 8, 10, or 12 px radii. Standard dividers are 1 px.
 - The content column is capped at 1280 px and the header uses the same gutters. At 1024 px and wider, use the 240 px desktop sidebar or its 72 px icon rail. Below 1024 px, open the mobile drawer from the header. Its full labels preserve readability at 320 px. It honors safe areas and supports a scrollable navigation region.
-- Use borders on static surfaces and reserve soft elevation for overlays. State changes use a 120 ms token. Sidebar and drawer motion use the 200 ms shell token and an ease-out curve. Reduced motion disables those movements without changing how controls work.
+- Use borders on static surfaces and reserve soft elevation for overlays. State changes and the confirmation dialog entrance use the 120 ms token. The sidebar and drawer use the 200 ms shell token and an ease-out curve. Reduced motion disables those movements and fades. The selected state of a period control uses the accent surface and a visible primary boundary.
 - Use a 2 px focus outline, separated by 3 px from the control, and visible selection cues beyond color. Keep primary phone controls at least 44 px high. A skip link targets the main landmark. Drawer dismissal restores focus to its trigger, and drawer navigation moves focus to the new main content.
 
 ## Shared components
@@ -76,21 +76,21 @@ The not-found page uses the shared page header and empty state with a link to Ov
 
 ## Subscription management
 
-- Use one semantic table for the subscription list. At widths below 768 px, each row stacks into a two-column layout with its service identity and visible field labels. Keep prices and dates legible and wrap long service names. The keyboard-accessible row menu is always visible.
+- Use one semantic table for the subscription list. At content widths below 44 rem, each row stacks into a two-column layout with its service identity and visible field labels. Size the filter grid against the available content width so enlarged text keeps the controls usable. Keep prices and dates legible and wrap long service names. The keyboard-accessible row menu is always visible.
 - Pair each status with text and an icon. Use local category icons for service identity and show the optional record accent as a decorative dot. Use an explicit no-date label for inactive records and a missing-rate label where conversion affects ordering.
-- Reuse the right Sheet for create, edit, and details. Keep the form body scrollable with actions in the footer, and use the full viewport width on narrow screens. Associate inline errors with their fields and move focus to the first invalid field after submission.
+- Reuse the right Sheet for create, edit, and details. Keep the form body scrollable with actions in the footer, and use the full safe-area width on narrow screens. Initial focus lands on Close for a coarse pointer and on the first field for a fine pointer. Use a stable feedback area for the price example and its validation message. Associate inline errors with their fields and move focus to the first invalid field after submission. Pair the monthly and annual billing previews on phones with the next date below.
 - Use an alert dialog for cancelling a subscription, deleting a local record, or discarding form edits. Focus the safe action first and restore focus to the initiating control or another visible action. Announce mutation feedback and keep storage issues visible at the top of the page.
 
 ## Financial reports
 
-- Use a shared metric ledger for recurring estimates and active counts. Place the Overview donut with its labeled category legend beside upcoming payments on wide screens, and stack the sections in reading order on smaller screens.
-- Use a zero-baseline bar chart for the scheduled projection. Provide a keyboard target for chart exploration, explicit partial and unavailable states, and an expandable text data table. The projection chart and donut use Recharts with animation disabled.
+- Use a shared metric ledger for the monthly estimate, annual projection, active count, and scheduled total. Put upcoming payments before category spending in the Overview reading order and show the panels side by side on wide screens.
+- Use a zero-baseline bar chart for the scheduled projection. Use a dashed outline and a labeled key for partial bars. Provide a keyboard target for chart exploration, explicit partial and unavailable states, and an expandable text data table. Reserve space for the projection and donut before their code loads. Both use Recharts with animation disabled.
 - Keep category colors consistent across the donut, legend, and comparison bars. Pair each color with a category name and printed amounts. Use numbers and labels for all comparisons, including billing frequency counts and normalized costs.
 - Use labeled single-selection controls for periods. Analytics tables retain column headers for assistive technology and stack each row with visible field labels on phones.
 
 ## Calendar and Settings
 
-- Keep all seven weekday columns visible at phone widths. Use event counts on small screens, compact service names with an overflow count on larger screens, and a separate agenda for the selected day. Give the current day, selected day, adjacent month, and keyboard focus distinct cues.
-- Keep date navigation inside the calendar. The grid supports arrows, Home, End, Page Up, Page Down, Enter, and Space. Its month heading updates as the grid moves to a new month.
-- Keep Settings sections readable in a single column. Show rate validation beside the relevant field and report the difference between a saved operation and a session-only change.
+- Keep all seven weekday columns visible at phone widths. Use labeled payment counts on small screens, compact service names with an overflow count on larger screens, and a separate agenda for the selected day. Give the current day, selected day, adjacent month, and keyboard focus distinct cues.
+- Keep date navigation inside the calendar. The grid supports arrows, Home, End, Page Up, Page Down, Enter, and Space, with a concise keyboard description. Its month heading updates as the grid moves to a new month.
+- Keep Settings content in a single column with section links that wrap on phones and sit beside the content on wide screens. Focus the destination heading when following a section link. Link the page-level missing-rate summary to exchange rates and storage notices to backup tools without reloading the tab. Show rate validation beside the relevant field and distinguish saved operations from session-only changes.
 - Use an alert dialog for backup replacement and reset. The restore summary shows counts and the base currency, and both dialogs offer a local export before a destructive operation. Keep the reset action disabled until the confirmation phrase matches.

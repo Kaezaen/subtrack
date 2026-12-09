@@ -20,7 +20,7 @@ export function MetricCard({
           size={16}
           strokeWidth={1.75}
           aria-hidden="true"
-          className="shrink-0 text-primary"
+          className="shrink-0 text-primary @max-[9.5rem]:hidden"
         />
         {label}
       </dt>

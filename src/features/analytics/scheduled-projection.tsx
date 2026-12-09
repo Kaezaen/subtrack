@@ -11,7 +11,10 @@ import {
   TotalCell,
   WindowControls,
 } from "@/features/spending/spending-ui"
-import { formatBillingDate } from "@/features/subscriptions/subscription-model"
+import {
+  formatBillingDate,
+  formatPriceParts,
+} from "@/features/subscriptions/subscription-model"
 
 const ProjectionBars = lazy(async () => ({
   default: (await import("@/features/spending/spending-charts")).ProjectionBars,
@@ -58,6 +61,10 @@ export function ScheduledProjection({
     ),
   ].sort()
   const last = months.at(-1)
+  const hasUnavailable = months.some(({ total }) => total.amountMinor === null)
+  const hasPartial = months.some(
+    ({ total }) => total.amountMinor !== null && !total.complete,
+  )
 
   return (
     <SpendingPanel
@@ -88,22 +95,46 @@ export function ScheduledProjection({
             </p>
             <p className="text-muted-foreground">
               {months[0].partial
-                ? "First month is partial"
+                ? "First month is counted from today"
                 : "Full calendar months"}
             </p>
           </div>
-          <div className="mt-3">
-            <ChartFrame loadingClassName="min-h-56">
-              <ProjectionBars
-                currency={currency}
-                data={months.map(({ month, total, partial }) => ({
-                  id: month,
-                  label: monthName(month) + (partial ? " (partial month)" : ""),
-                  amountMinor: total.amountMinor,
-                  incomplete: !total.complete,
-                }))}
-              />
-            </ChartFrame>
+          <div className="mt-3 grid min-w-0 gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-caption text-muted-foreground">
+              <span>{currency}</span>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {hasPartial && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="size-3 rounded-xs border border-dashed border-chart-1 bg-chart-1/78"
+                    />
+                    Partial amount
+                  </span>
+                )}
+                {hasUnavailable && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="text-warning">
+                      ×
+                    </span>
+                    Unavailable
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="h-52 min-w-0 sm:h-64">
+              <ChartFrame>
+                <ProjectionBars
+                  currency={currency}
+                  data={months.map(({ month, total, partial }) => ({
+                    id: month,
+                    label: monthName(month) + (partial ? " (from today)" : ""),
+                    amountMinor: total.amountMinor,
+                    incomplete: !total.complete,
+                  }))}
+                />
+              </ChartFrame>
+            </div>
           </div>
           {missing.length > 0 && (
             <p className="mt-2 text-small text-muted-foreground">
@@ -133,6 +164,7 @@ export function ScheduledProjection({
                 "Scheduled total",
                 "Unconverted amounts",
               ]}
+              numericColumns={[1, 2, 3]}
               rows={months.map(
                 ({ month, occurrenceCount, total, partial }) => ({
                   id: month,
@@ -148,19 +180,18 @@ export function ScheduledProjection({
                     <span className="tabular-nums">{occurrenceCount}</span>,
                     <TotalCell total={total} />,
                     total.unconverted.length ? (
-                      total.unconverted.map(({ currency, amountMinor }) => (
-                        <span className="block" key={currency}>
-                          <TotalCell
-                            total={{
-                              currency,
-                              amountMinor,
-                              complete: true,
-                              unconverted: [],
-                            }}
-                          />{" "}
-                          ({currency})
-                        </span>
-                      ))
+                      total.unconverted.map(({ currency, amountMinor }) => {
+                        const { price, currencyLabel } = formatPriceParts(
+                          amountMinor,
+                          currency,
+                        )
+                        return (
+                          <span className="block tabular-nums" key={currency}>
+                            {price}
+                            {currencyLabel && ` (${currencyLabel})`}
+                          </span>
+                        )
+                      })
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     ),

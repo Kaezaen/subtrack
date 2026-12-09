@@ -1,5 +1,9 @@
 import { TriangleAlert } from "lucide-react"
+import { Link } from "react-router"
 import { useStore } from "zustand"
+import { navigation } from "@/app/navigation"
+import { Button } from "@/components/ui/button"
+import { settingsSections } from "@/features/settings/settings-sections"
 import { domainStore } from "@/state/browser-domain-store"
 import type { DomainStore } from "@/state/domain-store"
 import type { PersistenceIssue } from "@/storage/domain-persistence"
@@ -49,9 +53,16 @@ export function DomainStorageNotice({
         {hasUnsavedChanges ? (
           <p className="mt-1 text-muted-foreground">
             Changes in this session have not been saved. Keep this tab open and
-            copy any changes you need to keep before reloading.
+            export a backup before reloading.
           </p>
         ) : null}
+        <Button asChild variant="link" className="mt-1 min-h-11 px-0 underline">
+          <Link
+            to={`${navigation.settings.path}#${settingsSections.dataManagement.id}`}
+          >
+            Open backup and recovery
+          </Link>
+        </Button>
       </div>
     </div>
   )
