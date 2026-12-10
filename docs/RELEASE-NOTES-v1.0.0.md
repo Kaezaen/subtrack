@@ -22,7 +22,7 @@ Phase 09 recorded 181 passing tests, 210 cross-browser layout checks, 3,616 dete
 
 Subscription data stays in the current browser profile and origin. LocalStorage and exported JSON files are unencrypted. Clearing site data can remove records, and a backup is needed to transfer them to another profile or device. Concurrent writes use best-effort protection when Web Locks are unavailable.
 
-Phase 09 browser verification covered Edge Chromium, Firefox, and Playwright WebKit. Physical iOS Safari, screen-reader sessions, and native browser zoom are pending. Lighthouse and Semgrep were unavailable for Phase 09. Production smoke checks passed on the deployed v0.1.0 build. The v1.0.0 candidate still requires successful CI and its own production verification.
+Phase 09 browser verification covered Edge Chromium, Firefox, and Playwright WebKit. Physical iOS Safari, screen-reader sessions, and native browser zoom are pending. Lighthouse and Semgrep were unavailable for Phase 09. Phase 10C verified the deployed v1.0.0 build in Edge Chromium, including backup recovery, mobile layouts, and production response headers. CSP enforcement remains deferred while inline theme and style compatibility is evaluated. [Production verification](QA.md#phase-10c-release-remediation)
 
 ## Run locally
 
@@ -39,4 +39,4 @@ Open the local address printed by Vite. Add a subscription from Overview or Subs
 
 ## Live demo
 
-[Open the production demo](https://subtrack-blue-theta.vercel.app/). The live build is v0.1.0. The v1.0.0 publication date is pending.
+[Open the production demo](https://subtrack-blue-theta.vercel.app/). The verified live build is v1.0.0. The publication date is pending resolution of the existing tag and owner approval.

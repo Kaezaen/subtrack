@@ -6,7 +6,7 @@ Subtrack is a browser-based subscription manager for tracking recurring costs, s
 
 ## Live demo
 
-[Open the production demo](https://subtrack-blue-theta.vercel.app/). The current deployment serves Subtrack 0.1.0. The v1.0.0 release is pending successful CI and verification of its production deployment. [Production verification](docs/QA.md#phase-10b-production-verification)
+[Open the production demo](https://subtrack-blue-theta.vercel.app/). Subtrack v1.0.0 passed CI and smoke testing on this production alias. The GitHub Release is pending resolution of the existing tag and owner approval. [Production verification](docs/QA.md#phase-10c-release-remediation)
 
 ## Screenshots
 

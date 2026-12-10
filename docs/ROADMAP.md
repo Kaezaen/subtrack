@@ -1,6 +1,6 @@
 # Subtrack development roadmap
 
-All five core MVP routes passed the Phase 09 release-candidate checks. The public demo passed production smoke checks on v0.1.0. Phase 10 remains in progress until v1.0.0 passes CI and production verification and its release is published.
+All five core MVP routes passed the Phase 09 release-candidate checks. Subtrack v1.0.0 passed CI and production verification in Phase 10C. Phase 10 remains in progress pending resolution of the existing `v1.0.0` tag and owner approval for publication. [Verification evidence](QA.md#phase-10c-release-remediation)
 
 | Phase | Milestone                                 | Status      | Tasks and acceptance criteria                                                                                                                                                                                  |
 | ----- | ----------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,4 +13,4 @@ All five core MVP routes passed the Phase 09 release-candidate checks. The publi
 | 07    | Calendar and Settings                     | Completed   | Deliver the billing calendar, appearance and currency preferences, exchange rates, backup export and restore, storage recovery, and confirmed reset. Verify accessibility, responsiveness, and data integrity. |
 | 08    | Design refinement and UX polish           | Completed   | Refine page hierarchy, financial presentation, forms, chart readability, navigation to Settings sections, and accessible interactions. Verify both themes, responsive layouts, and data workflows.             |
 | 09    | Quality assurance and release readiness   | Completed   | Verify financial correctness, data integrity, browser compatibility, accessibility, privacy, performance, and static hosting readiness. Record the decision in the [QA report](QA.md).                         |
-| 10    | Public release                            | In progress | Documentation, screenshots, and release notes are prepared. The v0.1.0 demo is verified. Successful CI, production verification of v1.0.0, and publication with owner approval remain.                         |
+| 10    | Public release                            | In progress | Documentation and release notes are prepared. CI and production smoke checks passed for v1.0.0. Resolve the existing tag and obtain owner approval before publishing.                                          |
