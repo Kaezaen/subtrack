@@ -105,6 +105,38 @@ afterEach(() => {
 })
 
 describe("Settings backup and restore", () => {
+  it("keeps a backup ready when its section closes during validation", async () => {
+    const { store } = createStorage()
+    render(
+      <details open>
+        <summary>Data management</summary>
+        <DataManagement store={store} />
+      </details>,
+    )
+    const disclosure = screen.getByText("Data management", {
+      selector: "summary",
+    })
+    chooseBackup(backupFile(JSON.stringify(replacement)))
+    fireEvent.click(disclosure)
+
+    expect(await screen.findByText(/Backup validated/)).not.toBeVisible()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    fireEvent.click(disclosure)
+    fireEvent.click(screen.getByRole("button", { name: "Review backup" }))
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Restore backup?",
+    })
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() =>
+      expect(screen.getByLabelText("Choose backup")).toHaveFocus(),
+    )
+    expect(screen.queryByText(/Backup validated/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Review backup" }),
+    ).not.toBeInTheDocument()
+    expect(store.getState().exportDomainData()).toEqual(existing)
+  })
+
   it("keeps a validated backup ready without opening a second confirmation over reset", async () => {
     const { store } = createStorage()
     render(
@@ -114,7 +146,7 @@ describe("Settings backup and restore", () => {
       </>,
     )
     chooseBackup(backupFile(JSON.stringify(replacement)))
-    fireEvent.click(screen.getByRole("button", { name: "Reset data" }))
+    fireEvent.click(screen.getByRole("button", { name: "Reset device data" }))
     const reset = screen.getByRole("alertdialog", {
       name: "Reset domain data?",
     })
@@ -410,7 +442,7 @@ describe("Settings backup and restore", () => {
     storage.setItem("subtrack:sidebar-collapsed", "true")
     storage.setItem("another-app", "untouched")
     render(<DataReset store={store} />)
-    const trigger = screen.getByRole("button", { name: "Reset data" })
+    const trigger = screen.getByRole("button", { name: "Reset device data" })
     fireEvent.click(trigger)
     let dialog = screen.getByRole("alertdialog", { name: "Reset domain data?" })
     const confirm = () =>

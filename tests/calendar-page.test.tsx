@@ -78,6 +78,18 @@ describe("Calendar route", () => {
       "true",
     )
     const daily = screen.getByRole("region", { name: "Selected date" })
+    expect(daily).toHaveTextContent("Tuesday, February 29")
+    expect(grid.compareDocumentPosition(daily)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    const monthly = screen.getByRole("region", { name: "Scheduled this month" })
+    expect(daily.compareDocumentPosition(monthly)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(within(monthly).getByText(/partial/i)).toBeVisible()
+    expect(
+      screen.getByRole("region", { name: "Upcoming payments" }),
+    ).toBeVisible()
     expect(
       within(daily).getByText("IDR 100.00", { selector: "span" }),
     ).toBeVisible()
@@ -128,7 +140,10 @@ describe("Calendar route", () => {
     expect(screen.getByRole("heading", { name: "March 2028" })).toBeVisible()
     const march = within(grid).getByRole("button", { name: /March 1, 2028/ })
     await waitFor(() => expect(march).toHaveFocus())
-    fireEvent.click(screen.getByRole("button", { name: "Next year" }))
+    fireEvent.keyDown(screen.getByRole("button", { name: "Jump by year" }), {
+      key: "ArrowDown",
+    })
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Next year" }))
     expect(screen.getByRole("heading", { name: "March 2029" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "Today" }))
     expect(screen.getByRole("heading", { name: "February 2028" })).toBeVisible()

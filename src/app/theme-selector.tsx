@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react"
+import { Check, Monitor, Moon, Sun } from "lucide-react"
 import { type ThemeMode, useTheme } from "@/app/theme"
 import { Button } from "@/components/ui/button"
 import {
@@ -28,17 +28,12 @@ export function ThemeSelector() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="outline"
-          className="min-h-11 gap-2 border-input bg-card px-2.5 lg:min-h-9 lg:px-3"
+          variant="ghost"
+          size="icon"
+          className="size-[44px] shrink-0 bg-card"
           aria-label={"Theme, " + current.label}
         >
-          <Icon aria-hidden="true" data-icon="inline-start" />
-          {current.label}
-          <ChevronDown
-            aria-hidden="true"
-            className="text-muted-foreground"
-            data-icon="inline-end"
-          />
+          <Icon aria-hidden="true" className="size-[20px]!" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

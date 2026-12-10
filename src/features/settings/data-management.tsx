@@ -1,13 +1,7 @@
-import { Download } from "lucide-react"
+import { Download, TriangleAlert } from "lucide-react"
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react"
 import { useStore } from "zustand"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card"
 import type { DomainSnapshot } from "@/domain/schemas"
 import { ConfirmationDialog } from "@/features/subscriptions/confirmation-dialog"
 import {
@@ -20,7 +14,11 @@ import {
   decodeDomainSnapshot,
   type PersistenceIssue,
 } from "@/storage/domain-persistence"
-import { SettingsSectionHeading, settingsSections } from "./settings-sections"
+import {
+  SettingsRowContent,
+  settingsRowClass,
+  settingsSections,
+} from "./settings-sections"
 
 // At the schema limit, 2,000 records can exceed 5 MiB after Unicode and JSON escaping.
 const maximumBackupMiB = 40
@@ -185,13 +183,16 @@ export function DataManagement({ store }: { store: DomainStore }) {
           new TextDecoder("utf-8", { fatal: true }).decode(bytes),
         )
         if (decoded.ok) {
-          if (
-            document.querySelector('[role="alertdialog"][data-state="open"]')
-          ) {
+          const collapsed = input.closest("details:not([open])")
+          const anotherDialog = document.querySelector(
+            '[role="alertdialog"][data-state="open"]',
+          )
+          if (collapsed || anotherDialog) {
             setReadyBackup(decoded.data)
             setFeedback({
-              message:
-                "Backup validated. Review it after closing the current dialog.",
+              message: collapsed
+                ? "Backup validated. Choose Review backup to continue."
+                : "Backup validated. Review it after closing the current dialog.",
             })
           } else {
             dialogTrigger.current = input
@@ -304,16 +305,11 @@ export function DataManagement({ store }: { store: DomainStore }) {
   }
 
   return (
-    <Card className="[--card-spacing:var(--panel-spacing)]">
-      <CardHeader>
-        <SettingsSectionHeading id={settingsSections.dataManagement.id}>
-          Data management
-        </SettingsSectionHeading>
-        <CardDescription>
-          Back up or restore subscriptions, categories, and billing preferences.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+    <>
+      <p className="text-small text-muted-foreground">
+        Back up or restore subscriptions, categories, and billing preferences.
+      </p>
+      <div className="grid gap-4">
         <div className="flex flex-wrap gap-2">
           <Button
             ref={exportButton}
@@ -360,6 +356,7 @@ export function DataManagement({ store }: { store: DomainStore }) {
             className="min-h-11 justify-self-start"
             onClick={() => {
               dialogTrigger.current = document.getElementById(fileId)
+              setFeedback(null)
               setDialogFeedback(null)
               setDialog({ kind: "restore", snapshot: readyBackup })
               setReadyBackup(null)
@@ -434,7 +431,7 @@ export function DataManagement({ store }: { store: DomainStore }) {
             </div>
           </div>
         )}
-      </CardContent>
+      </div>
       {dialog && (
         <ConfirmationDialog
           title={
@@ -477,7 +474,7 @@ export function DataManagement({ store }: { store: DomainStore }) {
           </div>
         </ConfirmationDialog>
       )}
-    </Card>
+    </>
   )
 }
 
@@ -524,33 +521,31 @@ export function DataReset({ store }: { store: DomainStore }) {
   }
 
   return (
-    <Card className="border-destructive/40 [--card-spacing:var(--panel-spacing)]">
-      <CardHeader>
-        <SettingsSectionHeading id={settingsSections.reset.id}>
-          Data reset
-        </SettingsSectionHeading>
-        <CardDescription>
-          Remove subscriptions and restore the default categories and billing
-          preferences.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3">
-        <Button
-          ref={trigger}
-          type="button"
-          variant="destructive"
-          className="min-h-11 justify-self-start"
-          onClick={() => {
-            setPhrase("")
-            setFeedback(null)
-            setDialogFeedback(null)
-            setOpen(true)
-          }}
-        >
-          Reset data
-        </Button>
-        <DataFeedback feedback={feedback} />
-      </CardContent>
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={settingsRowClass}
+        aria-label={settingsSections.reset.label}
+        onClick={() => {
+          setPhrase("")
+          setFeedback(null)
+          setDialogFeedback(null)
+          setOpen(true)
+        }}
+      >
+        <SettingsRowContent
+          icon={TriangleAlert}
+          label={settingsSections.reset.label}
+          summary="Clears this Guest workspace after confirmation."
+          destructive
+        />
+      </button>
+      {feedback && (
+        <div className="px-3.5 py-3">
+          <DataFeedback feedback={feedback} />
+        </div>
+      )}
       {open && (
         <ConfirmationDialog
           title="Reset domain data?"
@@ -591,6 +586,6 @@ export function DataReset({ store }: { store: DomainStore }) {
           </div>
         </ConfirmationDialog>
       )}
-    </Card>
+    </>
   )
 }

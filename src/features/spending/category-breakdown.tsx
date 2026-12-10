@@ -1,22 +1,19 @@
-import { PieChart } from "lucide-react"
-import { lazy, useState } from "react"
-import { EmptyState } from "@/components/empty-state"
+import { useState } from "react"
 import type { Category } from "@/domain/schemas"
 import type {
   getRecurringSpendingReport,
   SpendingTotal,
 } from "@/domain/spending"
-import { ChartFrame } from "./chart-frame"
+import { categoryDisplayColor } from "@/features/subscriptions/subscription-list"
+import { ReportTable } from "./report-table"
 import {
   formatShare,
+  formatUnconvertedAmounts,
   SpendingPanel,
+  spendingTextLink,
   TotalCell,
   WindowControls,
 } from "./spending-ui"
-
-const CategoryDonut = lazy(async () => ({
-  default: (await import("./spending-charts")).CategoryDonut,
-}))
 
 type CategorySpending = ReturnType<
   typeof getRecurringSpendingReport
@@ -27,7 +24,7 @@ const periodOptions = [
   { value: "annual", label: "Annual" },
 ] as const
 
-export function categorySpendingRows(
+function categorySpendingRows(
   groups: readonly CategorySpending[],
   categories: readonly Readonly<Category>[],
 ) {
@@ -40,9 +37,7 @@ export function categorySpendingRows(
       return {
         ...group,
         name: category?.name ?? group.categoryId,
-        color: category
-          ? "color-mix(in oklab, " + category.color + " 84%, var(--foreground))"
-          : "var(--primary)",
+        color: categoryDisplayColor(category) ?? "var(--chart-1)",
       }
     })
     .sort((a, b) => (b.shareTenths ?? -1) - (a.shareTenths ?? -1))
@@ -53,131 +48,143 @@ export function CategoryBreakdown({
   categories,
   monthly,
   annual,
+  variant = "plain",
 }: {
   groups: readonly CategorySpending[]
   categories: readonly Readonly<Category>[]
   monthly: SpendingTotal
   annual: SpendingTotal
+  variant?: "surface" | "plain"
 }) {
   const [mode, setMode] = useState<"monthly" | "annual">("monthly")
   const total = mode === "monthly" ? monthly : annual
   const rows = categorySpendingRows(groups, categories)
-  const legend = (
-    <ul aria-label="Category spending and shares" className="min-w-0 divide-y">
-      {rows.map((row) => {
-        const amount = row[mode]
-        return (
-          <li
-            key={row.categoryId}
-            className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-start gap-x-3 gap-y-1 py-2.5 text-small"
-          >
-            <span className="flex min-w-0 items-start gap-2 font-medium [overflow-wrap:anywhere]">
-              <span
-                className="mt-1.5 size-2 shrink-0 rounded-full"
-                aria-hidden="true"
-                style={{ backgroundColor: row.color }}
-              />
-              <span className="min-w-0">
-                {row.name}
-                {!amount.complete && (
-                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                    Missing{" "}
-                    {amount.unconverted
-                      .map(({ currency }) => currency)
-                      .join(", ")}{" "}
-                    rates
-                  </span>
-                )}
-              </span>
-            </span>
-            <span className="min-w-0 text-right [overflow-wrap:anywhere]">
-              <TotalCell total={amount} />
-              {row.shareTenths !== null && amount.amountMinor !== null && (
-                <span className="block text-xs text-muted-foreground tabular-nums">
-                  {formatShare(row.shareTenths)}
-                </span>
-              )}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+  const segments = rows.filter(
+    ({ exactKnownAnnual }) => exactKnownAnnual.numerator > 0n,
   )
 
   return (
     <SpendingPanel
       title="Spending by category"
       description={
-        mode === "monthly"
-          ? "Normalized monthly costs by category."
-          : "Projected annual costs by category."
+        total.complete
+          ? mode === "monthly"
+            ? "Monthly estimates"
+            : "Annual projections"
+          : mode === "monthly"
+            ? "Known monthly amounts"
+            : "Known annual amounts"
       }
-      controls={
-        rows.length > 0 && (
-          <WindowControls
-            label="Category spending period"
-            value={mode}
-            options={periodOptions}
-            onChange={setMode}
-          />
-        )
-      }
+      variant={variant}
     >
-      {rows.length === 0 ? (
-        <EmptyState
-          icon={PieChart}
-          headingLevel={3}
-          title="No category spending yet"
-          description="Active subscriptions will appear in the breakdown."
-        />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b pb-3 text-small">
-            <span className="font-medium">
+      {segments.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="mb-3 flex h-[11px] gap-0.5 overflow-hidden rounded-full"
+        >
+          {segments.map(({ categoryId, color, exactKnownAnnual }) => (
+            <span
+              key={categoryId}
+              className="min-w-0 basis-0"
+              style={{
+                backgroundColor: color,
+                flexGrow:
+                  Number(exactKnownAnnual.numerator) /
+                  Number(exactKnownAnnual.denominator),
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <ul aria-label="Category amounts" className="min-w-0">
+        {rows.map((row) => (
+          <li
+            key={row.categoryId}
+            className="grid min-h-8 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,46%)] items-baseline gap-2 py-1.5 text-small"
+          >
+            <span className="flex min-w-0 items-baseline gap-2 wrap-anywhere">
+              <span
+                className="size-2 shrink-0 self-baseline rounded-full"
+                aria-hidden="true"
+                style={{ backgroundColor: row.color }}
+              />
+              {row.name}
+            </span>
+            <span className="text-right text-caption font-medium wrap-anywhere">
+              <TotalCell total={row[mode]} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!total.complete && (
+        <p className="mt-3 text-caption wrap-anywhere text-muted-foreground">
+          {formatUnconvertedAmounts(total)} awaiting conversion.
+        </p>
+      )}
+      <details className="group mt-1">
+        <summary className={spendingTextLink + " min-h-9 text-caption"}>
+          <span className="group-open:hidden">View category details</span>
+          <span className="hidden group-open:inline">
+            Hide category details
+          </span>
+        </summary>
+        {variant === "surface" && (
+          <>
+            <WindowControls
+              className="mt-1"
+              label="Category spending period"
+              value={mode}
+              options={periodOptions}
+              onChange={setMode}
+            />
+            <p className="mt-2 text-small wrap-anywhere">
               {total.complete
                 ? "Total represented spending"
-                : "Known converted subtotal"}
-            </span>
-            <span>
+                : "Known converted subtotal"}{" "}
               <TotalCell total={total} />
-            </span>
-            {!total.complete && total.amountMinor !== null && (
-              <p className="basis-full text-xs text-muted-foreground">
-                Shares are based on the known converted subtotal.
-              </p>
-            )}
-          </div>
-          {rows.some((row) => row.exactKnownAnnual.numerator > 0n) ? (
-            <div className="grid min-w-0 items-start gap-2 min-[540px]:grid-cols-[minmax(8rem,0.85fr)_minmax(0,1.15fr)]">
-              <div className="mx-auto aspect-square w-full max-w-60 min-w-0">
-                <ChartFrame>
-                  <CategoryDonut
-                    currency={total.currency}
-                    data={rows.map((row) => ({
-                      id: row.categoryId,
-                      label: row.name,
-                      fill: row.color,
-                      amountMinor: row[mode].amountMinor,
-                      exactWeight: row.exactKnownAnnual,
-                      incomplete: !row[mode].complete,
-                    }))}
-                  />
-                </ChartFrame>
-              </div>
-              {legend}
-            </div>
-          ) : (
-            <>
-              <p className="mt-3 text-small text-muted-foreground">
-                {total.amountMinor === null
-                  ? "Add the missing exchange rates to compare category costs."
-                  : "There is no positive converted spending to divide into shares."}
-              </p>
-              {legend}
-            </>
-          )}
-        </>
-      )}
+            </p>
+          </>
+        )}
+        {!total.complete && total.amountMinor !== null && (
+          <p className="mt-2 text-caption text-muted-foreground">
+            Shares use the known converted subtotal.
+          </p>
+        )}
+        <ReportTable
+          label="Recurring spending by category"
+          headings={[
+            "Category",
+            "Active",
+            "Monthly estimate",
+            "Annual projection",
+            "Share",
+          ]}
+          numericColumns={[1, 2, 3, 4]}
+          rows={rows.map((row) => ({
+            id: row.categoryId,
+            cells: [
+              <>
+                {row.name}
+                {!row[mode].complete && (
+                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                    {formatUnconvertedAmounts(row[mode])} awaiting conversion
+                  </span>
+                )}
+              </>,
+              <span className="tabular-nums">
+                {row.activeSubscriptionCount}
+              </span>,
+              <TotalCell total={row.monthly} />,
+              <TotalCell total={row.annual} />,
+              <span className="tabular-nums">
+                {formatShare(
+                  row[mode].amountMinor === null ? null : row.shareTenths,
+                )}
+              </span>,
+            ],
+          }))}
+        />
+      </details>
     </SpendingPanel>
   )
 }

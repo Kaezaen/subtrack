@@ -22,7 +22,7 @@ Subtrack is a browser-based subscription manager for tracking recurring costs, s
 | [Subscriptions](docs/assets/subscriptions-desktop.webp)         | [Analytics](docs/assets/analytics-desktop.webp)                   | [Billing calendar](docs/assets/calendar-desktop.webp) |
 | [Add a subscription](docs/assets/add-subscription-desktop.webp) | [Overview in light mode](docs/assets/overview-desktop-light.webp) | [Settings](docs/assets/settings-desktop.webp)         |
 
-Screenshots show the production build with synthetic subscriptions in an isolated browser context.
+These screenshots show the published v1.0.0 build with synthetic subscriptions in an isolated browser context. The development branch contains the [Soft Native Finance redesign](docs/DESIGN.md) for v1.1.0.
 
 ## Features
 
@@ -38,7 +38,7 @@ Weekly, monthly, quarterly, and yearly schedules keep their original billing day
 
 ## Stack and architecture
 
-The static single-page app uses React, React Router, Vite, and TypeScript. Tailwind CSS, shadcn/ui, Radix UI, Lucide, Recharts, and self-hosted Geist make up the interface. Zustand manages the local snapshot, Zod Mini validates records and backups, and date-fns supports calendar arithmetic. Billing and currency calculations use pure domain functions.
+The static single-page app uses React, React Router, Vite, and TypeScript. Tailwind CSS, shadcn/ui, Radix UI, Lucide, Recharts, and self-hosted Inter make up the development interface. Zustand manages the local snapshot, Zod Mini validates records and backups, and date-fns supports calendar arithmetic. Billing and currency calculations use pure domain functions.
 
 | Directory                                                 | Responsibility                                             |
 | --------------------------------------------------------- | ---------------------------------------------------------- |
@@ -103,4 +103,4 @@ Confirm the hosted site serves all five routes directly and on refresh. Check lo
 
 ## License
 
-Subtrack is licensed under the [MIT License](LICENSE). Geist is distributed under the [SIL Open Font License 1.1](public/licenses/geist-OFL.txt).
+Subtrack is licensed under the [MIT License](LICENSE). The development build includes Inter under the [SIL Open Font License 1.1](public/licenses/inter-OFL.txt). The published v1.0.0 uses [Geist](public/licenses/geist-OFL.txt).

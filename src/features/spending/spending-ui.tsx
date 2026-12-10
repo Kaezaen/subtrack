@@ -1,16 +1,9 @@
 import { cn } from "cn"
-import {
-  CalendarClock,
-  CircleDollarSign,
-  Layers,
-  TriangleAlert,
-  TrendingUp,
-} from "lucide-react"
+import { TriangleAlert } from "lucide-react"
 import { ToggleGroup } from "radix-ui"
 import { type ReactNode, useId } from "react"
 import { Link } from "react-router"
 import { navigation } from "@/app/navigation"
-import { MetricCard } from "@/components/metric-card"
 import { Button } from "@/components/ui/button"
 import { formatMinorUnits } from "@/domain/money"
 import type { SpendingTotal } from "@/domain/spending"
@@ -42,11 +35,13 @@ export function WindowControls<Value extends string>({
   value,
   options,
   onChange,
+  className,
 }: {
   label: string
   value: Value
   options: readonly { value: Value; label: string }[]
   onChange: (value: Value) => void
+  className?: string
 }) {
   return (
     <ToggleGroup.Root
@@ -57,13 +52,16 @@ export function WindowControls<Value extends string>({
         if (option) onChange(option.value)
       }}
       aria-label={label}
-      className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border bg-muted/50 p-0.5"
+      className={cn(
+        "inline-flex max-w-full flex-wrap gap-0.5 rounded-xl bg-secondary p-0.5",
+        className,
+      )}
     >
       {options.map((option) => (
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="min-h-11 rounded-md border border-transparent px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:relative focus-visible:z-10 data-[state=on]:border-primary/65 data-[state=on]:bg-accent data-[state=on]:font-semibold data-[state=on]:text-accent-foreground sm:px-3 sm:text-sm forced-colors:data-[state=on]:border-[Highlight]"
+          className="min-h-10 flex-1 rounded-lg border border-transparent px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:relative focus-visible:z-10 data-[state=on]:border-input/30 data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-accent-foreground lg:min-h-8 forced-colors:data-[state=on]:border-[Highlight]"
         >
           {option.label}
         </ToggleGroup.Item>
@@ -77,12 +75,16 @@ export function SpendingPanel({
   description,
   controls,
   className,
+  headerClassName,
+  variant = "bordered",
   children,
 }: {
   title: string
   description?: string
   controls?: ReactNode
   className?: string
+  headerClassName?: string
+  variant?: "bordered" | "surface" | "plain"
   children: ReactNode
 }) {
   const heading = useId()
@@ -90,11 +92,20 @@ export function SpendingPanel({
     <section
       aria-labelledby={heading}
       className={cn(
-        "min-w-0 rounded-lg border bg-card p-(--panel-spacing) text-card-foreground",
+        "min-w-0",
+        variant === "bordered" &&
+          "rounded-lg border bg-card p-(--panel-spacing) text-card-foreground",
+        variant === "surface" &&
+          "rounded-(--surface-radius) bg-card p-(--panel-spacing) text-card-foreground",
         className,
       )}
     >
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <header
+        className={cn(
+          "mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2",
+          headerClassName,
+        )}
+      >
         <div className="min-w-0">
           <h2
             className="text-section-title font-semibold tracking-[-0.025em]"
@@ -115,87 +126,103 @@ export function SpendingPanel({
   )
 }
 
-function statusDescription(total: SpendingTotal, description: string) {
-  if (total.complete) return description
-  return total.amountMinor === null
-    ? "No amounts can be converted"
-    : "Partial total in " + total.currency
+export function formatUnconvertedAmounts(
+  total: SpendingTotal,
+  { compact = false }: { compact?: boolean } = {},
+) {
+  return total.unconverted
+    .map(({ currency, amountMinor }) => {
+      const { price, currencyLabel } = formatPriceParts(amountMinor, currency)
+      const showCode =
+        currencyLabel &&
+        (!compact ||
+          currency === "USD" ||
+          currency === "SGD" ||
+          currency === "AUD")
+      return showCode ? price + " (" + currencyLabel + ")" : price
+    })
+    .join(", ")
+}
+
+export const spendingTextLink =
+  "inline-flex max-w-full cursor-pointer items-center gap-1 font-semibold text-accent-foreground underline underline-offset-4"
+
+export function ExchangeRateLink({ currencies }: { currencies: string[] }) {
+  return (
+    <Link
+      className={spendingTextLink}
+      to={`${navigation.settings.path}#${settingsSections.exchangeRates.id}`}
+    >
+      {currencies.length === 1
+        ? `Set ${currencies[0]} rate`
+        : "Manage exchange rates"}
+    </Link>
+  )
 }
 
 export function FinancialSummary({
-  summary,
-  upcoming,
+  summary: { monthly, annual, activeSubscriptionCount },
 }: {
   summary: RecurringSummary
-  upcoming?: { total: SpendingTotal; count: number }
 }) {
   const heading = useId()
   return (
-    <section aria-labelledby={heading}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2
-          id={heading}
-          className="text-section-title font-semibold tracking-[-0.025em]"
-        >
-          Spending snapshot
-        </h2>
-        <p className="text-small text-muted-foreground">
-          Estimates in {summary.monthly.currency}
-        </p>
-      </div>
-      <dl
-        className={cn(
-          "grid grid-cols-1 divide-y rounded-lg border bg-card text-card-foreground min-[375px]:grid-cols-2 min-[375px]:divide-y-0 min-[375px]:[&>div:nth-child(even)]:border-l",
-          upcoming
-            ? "min-[375px]:[&>div:nth-child(n+3)]:border-t xl:grid-cols-4 xl:[&>div:nth-child(n+3)]:border-t-0 xl:[&>div:not(:first-child)]:border-l"
-            : "min-[375px]:[&>div:last-child]:col-span-2 min-[375px]:[&>div:last-child]:border-t md:grid-cols-3 md:[&>div:last-child]:col-span-1 md:[&>div:last-child]:border-t-0 md:[&>div:last-child]:border-l",
-        )}
+    <section
+      aria-labelledby={heading}
+      className="min-w-0 rounded-(--surface-radius) bg-secondary p-4 wrap-anywhere lg:px-6 lg:pt-6 lg:pb-5"
+    >
+      <h2
+        id={heading}
+        className="text-body font-semibold text-muted-foreground"
       >
-        <MetricCard
-          icon={CircleDollarSign}
-          label="Monthly estimate"
-          value={formatTotal(summary.monthly)}
-          description={statusDescription(
-            summary.monthly,
-            "Average recurring cost per month",
-          )}
-        />
-        <MetricCard
-          icon={TrendingUp}
-          label="Annual projection"
-          value={formatTotal(summary.annual)}
-          description={statusDescription(
-            summary.annual,
-            "Recurring cost at the current annual rate",
-          )}
-        />
-        <MetricCard
-          icon={Layers}
-          label="Active subscriptions"
-          value={summary.activeSubscriptionCount.toLocaleString("en")}
-          description="Services included in projections"
-        />
-        {upcoming && (
-          <MetricCard
-            icon={CalendarClock}
-            label="Next 7 days"
-            value={formatTotal(upcoming.total)}
-            description={statusDescription(
-              upcoming.total,
-              upcoming.count === 1
-                ? "1 scheduled payment"
-                : upcoming.count + " scheduled payments",
-            )}
+        Monthly estimate
+      </h2>
+      <p className="mt-1 text-display font-semibold tracking-[-0.04em] tabular-nums min-[375px]:text-[clamp(2.25rem,3.1vw,2.75rem)]">
+        {formatTotal(monthly)}
+      </p>
+      {!monthly.complete && (
+        <div className="mt-2 flex items-baseline gap-1.5 text-caption text-warning">
+          <TriangleAlert
+            size={13}
+            className="shrink-0 self-start translate-y-0.5"
+            aria-hidden="true"
           />
-        )}
-      </dl>
-      {!summary.monthly.complete && (
-        <ConversionNotice
-          total={summary.monthly}
-          title="Monthly amounts awaiting conversion"
-          showRateLink
-        />
+          <p>
+            {monthly.amountMinor === null
+              ? "Conversion unavailable"
+              : "Partial estimate"}{" "}
+            · {formatUnconvertedAmounts(monthly, { compact: true })} awaiting
+            conversion.{" "}
+            <ExchangeRateLink
+              currencies={monthly.unconverted.map(({ currency }) => currency)}
+            />
+          </p>
+        </div>
       )}
+      <dl className="mt-3.5 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3.5 border-t border-muted-foreground/20 pt-2.5 lg:mt-4 lg:pt-3">
+        <div>
+          <dt className="text-caption text-muted-foreground">
+            Annual projection
+          </dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums lg:text-base">
+            {formatTotal(annual)}
+          </dd>
+          {!annual.complete && (
+            <dd className="mt-0.5 text-xs text-warning">
+              {annual.amountMinor === null ? "Unavailable" : "Partial"} ·{" "}
+              {formatUnconvertedAmounts(annual, { compact: true })} pending
+            </dd>
+          )}
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">
+            Active subscriptions
+          </dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums lg:text-base">
+            {activeSubscriptionCount.toLocaleString("en")}
+          </dd>
+        </div>
+      </dl>
     </section>
   )
 }
@@ -230,17 +257,7 @@ export function ConversionNotice({
         <p className="text-muted-foreground">
           {title}{" "}
           <span className="tabular-nums">
-            {total.unconverted
-              .map(({ currency, amountMinor }) => {
-                const { price, currencyLabel } = formatPriceParts(
-                  amountMinor,
-                  currency,
-                )
-                return currencyLabel
-                  ? price + " (" + currencyLabel + ")"
-                  : price
-              })
-              .join(", ")}
+            {formatUnconvertedAmounts(total)}
           </span>
         </p>
         {showRateLink && (

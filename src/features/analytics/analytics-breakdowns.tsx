@@ -1,15 +1,15 @@
-import { ListOrdered, PieChart } from "lucide-react"
+import { ListOrdered } from "lucide-react"
 import { useState } from "react"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { formatMinorUnits } from "@/domain/money"
 import type { Category, Subscription } from "@/domain/schemas"
 import type { getRecurringSpendingReport } from "@/domain/spending"
-import { categorySpendingRows } from "@/features/spending/category-breakdown"
 import { ReportTable } from "@/features/spending/report-table"
 import {
   formatShare,
   SpendingPanel,
+  spendingTextLink,
   TotalCell,
 } from "@/features/spending/spending-ui"
 import { ServiceIcon } from "@/features/subscriptions/subscription-list"
@@ -20,139 +20,38 @@ import {
 
 type Report = ReturnType<typeof getRecurringSpendingReport>
 
-function ComparisonBar({
-  proportion,
-  color = "var(--primary)",
-}: {
-  proportion: number
-  color?: string
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className="mt-2 block h-1.5 max-w-36 overflow-hidden rounded-full bg-muted"
-    >
-      <span
-        className="block h-full rounded-full"
-        style={{ width: proportion * 100 + "%", backgroundColor: color }}
-      />
-    </span>
-  )
-}
-
-export function CategoryAnalytics({
-  report,
-  categories,
-}: {
-  report: Report
-  categories: readonly Readonly<Category>[]
-}) {
-  const rows = categorySpendingRows(report.categories, categories)
-  return (
-    <SpendingPanel
-      title="Spending by category"
-      description={
-        report.summary.monthly.complete
-          ? "Recurring estimates and share of monthly spending."
-          : "Shares are based on the known converted monthly subtotal."
-      }
-    >
-      {rows.length > 0 ? (
-        <ReportTable
-          label="Recurring spending by category"
-          headings={[
-            "Category",
-            "Active",
-            "Monthly estimate",
-            "Annual projection",
-            "Monthly share",
-          ]}
-          numericColumns={[1, 2, 3, 4]}
-          rows={rows.map((row) => ({
-            id: row.categoryId,
-            cells: [
-              <>
-                {row.name}
-                {row.shareTenths !== null &&
-                  row.monthly.amountMinor !== null && (
-                    <ComparisonBar
-                      proportion={row.shareTenths / 1000}
-                      color={row.color}
-                    />
-                  )}
-                {!row.monthly.complete && (
-                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                    Missing{" "}
-                    {row.monthly.unconverted
-                      .map(({ currency }) => currency)
-                      .join(", ")}{" "}
-                    rates
-                  </span>
-                )}
-              </>,
-              <span className="tabular-nums">
-                {row.activeSubscriptionCount}
-              </span>,
-              <TotalCell total={row.monthly} />,
-              <TotalCell total={row.annual} />,
-              <span className="tabular-nums">
-                {formatShare(
-                  row.monthly.amountMinor === null ? null : row.shareTenths,
-                )}
-              </span>,
-            ],
-          }))}
-        />
-      ) : (
-        <EmptyState
-          icon={PieChart}
-          headingLevel={3}
-          title="No category spending yet"
-          description="Add or reactivate subscriptions to compare their categories."
-        />
-      )}
-    </SpendingPanel>
-  )
-}
-
 export function FrequencyDistribution({
   groups,
 }: {
   groups: Report["frequencies"]
 }) {
-  const maxCount = Math.max(
-    1,
-    ...groups.map(({ activeSubscriptionCount }) => activeSubscriptionCount),
-  )
   return (
-    <SpendingPanel
-      title="Billing frequency"
-      description="Bar length shows the number of active subscriptions."
-    >
-      <ReportTable
-        label="Active subscription count and monthly cost by billing frequency"
-        headings={["Frequency", "Active subscriptions", "Monthly estimate"]}
-        numericColumns={[1, 2]}
-        rows={groups.map(
-          ({ billingFrequency, activeSubscriptionCount, monthly }) => ({
-            id: billingFrequency,
-            cells: [
-              <>
-                {frequencyLabels[billingFrequency]}
-                <ComparisonBar
-                  proportion={activeSubscriptionCount / maxCount}
-                />
-              </>,
-              <span className="tabular-nums">{activeSubscriptionCount}</span>,
-              <TotalCell total={monthly} />,
-            ],
-          }),
+    <SpendingPanel title="Billing frequency" variant="plain">
+      <dl className="divide-y text-small">
+        {groups.map(
+          ({ billingFrequency, activeSubscriptionCount, monthly }) => (
+            <div
+              key={billingFrequency}
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,50%)] items-baseline gap-2 py-2 wrap-anywhere"
+            >
+              <dt>
+                {frequencyLabels[billingFrequency]}{" "}
+                <span className="ml-1 text-caption text-muted-foreground">
+                  {activeSubscriptionCount} active
+                </span>
+              </dt>
+              <dd className="text-right tabular-nums">
+                <TotalCell total={monthly} />
+              </dd>
+            </div>
+          ),
         )}
-      />
+      </dl>
     </SpendingPanel>
   )
 }
 
+const rankingPageSize = 5
 export function ExpenseRanking({
   ranking,
   records,
@@ -162,82 +61,124 @@ export function ExpenseRanking({
   records: ReadonlyMap<string, Readonly<Subscription>>
   categories: ReadonlyMap<string, Readonly<Category>>
 }) {
-  const [limit, setLimit] = useState(10)
+  const [limit, setLimit] = useState(rankingPageSize)
   const { entries, unconverted, currency } = ranking
   return (
     <SpendingPanel
       title="Most expensive subscriptions"
       description={
-        "Ranked by normalized monthly cost in " +
-        currency +
-        (ranking.complete ? "." : ". Shares use the known converted subtotal.")
+        ranking.complete
+          ? "By normalized monthly cost"
+          : "By known normalized monthly cost"
       }
+      variant="plain"
     >
       {entries.length ? (
         <>
-          <ReportTable
-            label="Active subscriptions ranked by monthly cost"
-            headings={[
-              "Rank and service",
-              "Original price",
-              "Frequency",
-              "Monthly estimate",
-              "Monthly share",
-            ]}
-            numericColumns={[1, 3, 4]}
-            rows={entries.slice(0, limit).flatMap((entry, index) => {
+          <ol className="divide-y text-small">
+            {entries.slice(0, limit).map((entry) => {
               const record = records.get(entry.subscriptionId)
-              if (!record) return []
-              const { price, currencyLabel } = formatPriceParts(
-                record.amountMinor,
-                record.currency,
+              if (!record) return null
+              return (
+                <li
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,43%)] items-center gap-2 py-1.5 wrap-anywhere"
+                  key={entry.subscriptionId}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5 font-semibold">
+                    <ServiceIcon
+                      record={record}
+                      category={categories.get(record.categoryId)}
+                      className="size-7 [&>svg]:size-3.5"
+                    />
+                    <span className="min-w-0">{entry.name}</span>
+                  </span>
+                  <span className="text-right text-caption tabular-nums">
+                    {formatMinorUnits(entry.amountMinor, currency)}
+                  </span>
+                </li>
               )
-              return [
-                {
-                  id: record.id,
-                  cells: [
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-4 font-normal text-muted-foreground tabular-nums">
-                        {index + 1}
-                      </span>
-                      <ServiceIcon
-                        record={record}
-                        category={categories.get(record.categoryId)}
-                      />
-                      <span className="min-w-0 [overflow-wrap:anywhere]">
-                        {record.name}
-                      </span>
-                    </span>,
-                    <span className="tabular-nums">
-                      {price}
-                      {currencyLabel && (
-                        <>
-                          {" "}
-                          <span className="text-xs text-muted-foreground">
-                            {currencyLabel}
-                          </span>
-                        </>
-                      )}
-                    </span>,
-                    frequencyLabels[record.billingFrequency],
-                    <span className="tabular-nums">
-                      {formatMinorUnits(entry.amountMinor, currency)}
-                    </span>,
-                    <span className="tabular-nums">
-                      {formatShare(entry.shareTenths)}
-                    </span>,
-                  ],
-                },
-              ]
             })}
-          />
-          {entries.length > 10 && (
+          </ol>
+          <details className="group">
+            <summary className={spendingTextLink + " min-h-9 text-caption"}>
+              <span className="group-open:hidden">View ranking details</span>
+              <span className="hidden group-open:inline">
+                Hide ranking details
+              </span>
+            </summary>
+            {!ranking.complete && (
+              <p className="text-caption text-muted-foreground">
+                Shares use the known converted subtotal.
+              </p>
+            )}
+            <ReportTable
+              label="Active subscriptions ranked by monthly cost"
+              headings={[
+                "Rank and service",
+                "Original price",
+                "Frequency",
+                "Monthly estimate",
+                "Monthly share",
+              ]}
+              numericColumns={[1, 3, 4]}
+              rows={entries.slice(0, limit).flatMap((entry, index) => {
+                const record = records.get(entry.subscriptionId)
+                if (!record) return []
+                const { price, currencyLabel } = formatPriceParts(
+                  record.amountMinor,
+                  record.currency,
+                )
+                return [
+                  {
+                    id: record.id,
+                    cells: [
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="min-w-4 font-normal text-muted-foreground tabular-nums">
+                          {index + 1}
+                        </span>
+                        <ServiceIcon
+                          record={record}
+                          category={categories.get(record.categoryId)}
+                        />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          {record.name}
+                        </span>
+                      </span>,
+                      <span className="tabular-nums">
+                        {price}
+                        {currencyLabel && (
+                          <>
+                            {" "}
+                            <span className="text-xs text-muted-foreground">
+                              {currencyLabel}
+                            </span>
+                          </>
+                        )}
+                      </span>,
+                      frequencyLabels[record.billingFrequency],
+                      <span className="tabular-nums">
+                        {formatMinorUnits(entry.amountMinor, currency)}
+                      </span>,
+                      <span className="tabular-nums">
+                        {formatShare(entry.shareTenths)}
+                      </span>,
+                    ],
+                  },
+                ]
+              })}
+            />
+          </details>
+          {entries.length > rankingPageSize && (
             <div className="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
               <Button
                 variant="outline"
                 className="min-h-11"
                 onClick={() =>
-                  setLimit(limit >= entries.length ? 10 : limit + 10)
+                  setLimit(
+                    limit >= entries.length
+                      ? rankingPageSize
+                      : limit + rankingPageSize,
+                  )
                 }
               >
                 {limit >= entries.length

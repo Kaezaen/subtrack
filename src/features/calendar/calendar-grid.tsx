@@ -4,9 +4,16 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Ellipsis,
 } from "lucide-react"
 import { type KeyboardEvent, useId, useRef } from "react"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import type { BillingOccurrence } from "@/domain/billing"
 import {
   getCalendarMonth,
@@ -33,9 +40,22 @@ const dateLabel = new Intl.DateTimeFormat("en", {
   dateStyle: "full",
   timeZone: "UTC",
 })
+const shortDateLabel = new Intl.DateTimeFormat("en", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+})
+const yearMoves = [
+  { amount: -12, label: "Previous year", icon: ChevronsLeft },
+  { amount: 12, label: "Next year", icon: ChevronsRight },
+]
+const monthButton = "size-11 shrink-0 text-muted-foreground"
 
-export function calendarDayLabel(day: string) {
-  return dateLabel.format(new Date(day + "T00:00:00Z"))
+export function calendarDayLabel(day: string, includeYear = true) {
+  return (includeYear ? dateLabel : shortDateLabel).format(
+    new Date(day + "T00:00:00Z"),
+  )
 }
 
 export function CalendarGrid({
@@ -45,7 +65,6 @@ export function CalendarGrid({
   selected,
   focused,
   occurrences,
-  recordNames,
   onSelect,
   onMoveFocus,
 }: {
@@ -55,7 +74,6 @@ export function CalendarGrid({
   selected: string
   focused: string
   occurrences: ReadonlyMap<string, readonly BillingOccurrence[]>
-  recordNames: ReadonlyMap<string, string>
   onSelect: (date: string) => void
   onMoveFocus: (date: string) => void
 }) {
@@ -65,12 +83,8 @@ export function CalendarGrid({
   const weekdays =
     weekStart === "monday" ? [...dayNames.slice(1), dayNames[0]] : dayNames
   const title = monthLabel.format(new Date(month.start + "T00:00:00Z"))
-  const moves = [
-    { amount: -12, label: "Previous year", icon: ChevronsLeft },
-    { amount: -1, label: "Previous month", icon: ChevronLeft },
-    { amount: 1, label: "Next month", icon: ChevronRight },
-    { amount: 12, label: "Next year", icon: ChevronsRight },
-  ]
+  const previousMonth = shiftCalendarDate(focused, -1, "months")
+  const nextMonth = shiftCalendarDate(focused, 1, "months")
 
   function focusDay(day: string) {
     requestAnimationFrame(() =>
@@ -127,53 +141,86 @@ export function CalendarGrid({
   return (
     <section
       aria-labelledby={heading}
-      className="min-w-0 rounded-lg border bg-card text-card-foreground"
+      className="min-w-0 rounded-[1.0625rem] bg-card p-2.5 text-card-foreground @min-[40rem]/page:rounded-(--surface-radius) @min-[40rem]/page:px-4.5 @min-[40rem]/page:py-4"
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-3 py-3 sm:px-4">
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-1 gap-y-0.5 pb-2">
         <h2
           id={heading}
           aria-live="polite"
-          className="text-section-title font-semibold tracking-[-0.025em]"
+          className="text-section-title font-semibold tracking-[-0.025em] [overflow-wrap:anywhere]"
         >
           {title}
         </h2>
         <div
           role="group"
           aria-label="Calendar navigation"
-          className="flex max-w-full flex-wrap items-center gap-0.5"
+          className="flex max-w-full flex-wrap items-center"
         >
-          {moves.map(({ amount, label, icon: Icon }) => {
-            const target = shiftCalendarDate(focused, amount, "months")
-            return (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                key={label}
-                aria-label={label}
-                disabled={!target}
-                onClick={() => {
-                  if (target) onSelect(target)
-                }}
-              >
-                <Icon aria-hidden="true" />
-              </Button>
-            )
-          })}
           <Button
             type="button"
-            variant="outline"
-            className="ml-1 min-h-11"
+            variant="ghost"
+            size="icon"
+            className={monthButton}
+            aria-label="Previous month"
+            disabled={!previousMonth}
+            onClick={() => previousMonth && onSelect(previousMonth)}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 px-1.5 text-accent-foreground"
             onClick={() => onSelect(today)}
           >
             Today
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={monthButton}
+            aria-label="Next month"
+            disabled={!nextMonth}
+            onClick={() => nextMonth && onSelect(nextMonth)}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={monthButton}
+                aria-label="Jump by year"
+              >
+                <Ellipsis aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {yearMoves.map(({ amount, label, icon: Icon }) => {
+                const target = shiftCalendarDate(focused, amount, "months")
+                return (
+                  <DropdownMenuItem
+                    key={label}
+                    className="min-h-11"
+                    disabled={!target}
+                    onSelect={() => target && onSelect(target)}
+                  >
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
       <p id={keyboardHelp} className="sr-only">
-        Use the arrow keys to move between dates, Enter to select, or Page Up
-        and Page Down to change months.
+        Use arrow keys to move, Enter or Space to select, Home and End to move
+        within a week, or Page Up and Page Down to change months. Hold Shift
+        with Page Up or Page Down to change years.
       </p>
       <div
         ref={grid}
@@ -181,13 +228,13 @@ export function CalendarGrid({
         aria-labelledby={heading}
         aria-describedby={keyboardHelp}
       >
-        <div role="row" className="grid grid-cols-7 border-b bg-muted/35">
+        <div role="row" className="grid grid-cols-7 border-y">
           {weekdays.map((name) => (
             <div
               key={name}
               role="columnheader"
               aria-label={name}
-              className="min-w-0 px-1 py-2 text-center text-xs font-medium text-muted-foreground"
+              className="min-w-0 py-1.5 text-center text-caption text-muted-foreground"
             >
               {name.slice(0, 3)}
             </div>
@@ -197,7 +244,7 @@ export function CalendarGrid({
           <div
             role="row"
             key={index}
-            className="grid grid-cols-7 divide-x not-first-of-type:border-t"
+            className="grid grid-cols-7 [&+&]:border-t"
           >
             {week.map((day, column) => {
               if (!day)
@@ -206,13 +253,12 @@ export function CalendarGrid({
                     key={column}
                     role="gridcell"
                     aria-disabled="true"
-                    className="min-h-14 bg-muted/25"
+                    className="min-h-12"
                   />
                 )
               const outside = day < month.start || day > month.end
               const active = day === selected
-              const events = occurrences.get(day) ?? []
-              const count = events.length
+              const count = occurrences.get(day)?.length ?? 0
               const eventText =
                 count === 1
                   ? "1 scheduled payment"
@@ -222,7 +268,7 @@ export function CalendarGrid({
                   key={day}
                   role="gridcell"
                   aria-selected={active}
-                  className="min-w-0"
+                  className="min-w-0 p-0.5"
                 >
                   <button
                     type="button"
@@ -235,10 +281,10 @@ export function CalendarGrid({
                       (active ? ", selected" : "")
                     }
                     className={cn(
-                      "flex h-full min-h-14 w-full min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent sm:min-h-23 sm:items-stretch sm:p-1.5",
-                      outside && "bg-muted/25 text-muted-foreground",
+                      "flex h-full min-h-11 w-full min-w-0 flex-col items-center gap-0.5 rounded-[0.5625rem] px-0.5 pt-1 text-sm hover:bg-accent/60 focus-visible:relative focus-visible:z-10 focus-visible:-outline-offset-3 active:bg-accent @min-[22rem]/page:min-h-[2.9375rem] @min-[40rem]/page:min-h-[3.8125rem] @min-[40rem]/page:pt-1.5",
+                      outside && "text-muted-foreground",
                       active &&
-                        "bg-accent text-accent-foreground shadow-[inset_0_0_0_2px_var(--primary)] forced-colors:outline-2 forced-colors:-outline-offset-2",
+                        "bg-accent text-accent-foreground ring-1 ring-primary/65 ring-inset forced-colors:outline-1 forced-colors:-outline-offset-1",
                     )}
                     onClick={() => {
                       onSelect(day)
@@ -248,7 +294,7 @@ export function CalendarGrid({
                   >
                     <span
                       className={cn(
-                        "grid size-6 shrink-0 place-items-center rounded-full font-medium tabular-nums",
+                        "grid h-6 min-w-6 shrink-0 place-items-center rounded-[0.4375rem] px-0.5 font-medium tabular-nums",
                         day === today &&
                           "bg-primary text-primary-foreground forced-colors:outline-1",
                       )}
@@ -256,33 +302,16 @@ export function CalendarGrid({
                       {Number(day.slice(-2))}
                     </span>
                     {count > 0 && (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="inline-flex items-center gap-0.5 text-xs sm:hidden"
-                        >
-                          <span className="size-1.5 rounded-full bg-current" />
-                          {count}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className="hidden min-w-0 gap-0.5 sm:grid"
-                        >
-                          {events.slice(0, 2).map((event) => (
-                            <span
-                              key={event.subscriptionId}
-                              className="truncate rounded-sm bg-muted px-1 text-[0.6875rem] font-medium text-foreground"
-                            >
-                              {recordNames.get(event.subscriptionId)}
-                            </span>
-                          ))}
-                          {count > 2 && (
-                            <span className="truncate px-1 text-[0.6875rem]">
-                              +{count - 2} more
-                            </span>
-                          )}
-                        </span>
-                      </>
+                      <span
+                        aria-hidden="true"
+                        className="flex max-w-full items-center justify-center gap-[3px] text-[0.625rem] leading-none text-accent-foreground"
+                      >
+                        <span className="size-1 shrink-0 rounded-full bg-current forced-colors:bg-[ButtonText]" />
+                        {count === 2 && (
+                          <span className="size-1 shrink-0 rounded-full bg-current forced-colors:bg-[ButtonText]" />
+                        )}
+                        {count > 2 && <span>{count}</span>}
+                      </span>
                     )}
                   </button>
                 </div>
@@ -291,15 +320,6 @@ export function CalendarGrid({
           </div>
         ))}
       </div>
-      {occurrences.size > 0 && (
-        <p className="flex items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground sm:hidden">
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-current"
-          />
-          Counts show scheduled payments.
-        </p>
-      )}
     </section>
   )
 }

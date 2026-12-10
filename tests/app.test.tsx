@@ -56,13 +56,38 @@ describe("Subtrack application shell", () => {
     renderRoute("/settings")
 
     expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible()
+    expect(
+      screen.getByText("Guest workspace", { selector: "summary span" }),
+    ).toBeVisible()
+    expect(screen.queryByText("Connect an account")).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Preferences" })).toBeVisible()
+    fireEvent.click(
+      screen.getByText("Appearance", { selector: "summary span" }),
+    )
     expect(screen.getByRole("heading", { name: "Appearance" })).toBeVisible()
+    fireEvent.click(
+      screen.getByText("Exchange rates", { selector: "summary span" }),
+    )
     expect(
       screen.getByRole("heading", { name: "Manual exchange rates" }),
     ).toBeVisible()
+    fireEvent.click(
+      screen.getByText("Data management", { selector: "summary span" }),
+    )
     expect(
       screen.getByRole("heading", { name: "Data management" }),
     ).toBeVisible()
+  })
+
+  it("opens a linked preference and focuses its heading on direct entry", async () => {
+    renderRoute("/settings#exchange-rates")
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Manual exchange rates" }),
+      ).toHaveFocus(),
+    )
+    expect(screen.getByRole("button", { name: "Save rate" })).toBeVisible()
   })
 
   it("shows a way back to the dashboard from an unknown route", async () => {
@@ -132,20 +157,32 @@ describe("Subtrack application shell", () => {
     ).toHaveAttribute("aria-expanded", "true")
   })
 
-  it("opens the mobile dialog, navigates, and closes it", async () => {
+  it("keeps all mobile destinations available and restores route focus across layouts", async () => {
+    const mobile = Object.assign(new EventTarget(), { matches: true })
+    const otherMedia = Object.assign(new EventTarget(), { matches: false })
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(width < 700px)" ? mobile : otherMedia,
+    )
     renderRoute("/")
-    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }))
-
-    const dialog = await screen.findByRole("dialog", { name: "Navigation" })
-    expect(within(dialog).getAllByRole("link")).toHaveLength(5)
-    fireEvent.click(within(dialog).getByRole("link", { name: "Calendar" }))
+    const tabs = screen.getByRole("navigation", { name: "Mobile navigation" })
+    expect(screen.getAllByRole("navigation")).toHaveLength(1)
+    expect(within(tabs).getAllByRole("link")).toHaveLength(5)
+    const calendar = within(tabs).getByRole("link", { name: "Calendar" })
+    fireEvent.click(calendar)
 
     expect(
       await screen.findByRole("heading", { name: "Calendar" }),
     ).toBeVisible()
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    )
+    expect(calendar).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("main")).toHaveFocus()
+
+    within(tabs).getByRole("link", { name: "Analytics" }).focus()
+    act(() => {
+      mobile.matches = false
+      mobile.dispatchEvent(new Event("change"))
+    })
+    const rail = screen.getByRole("navigation", { name: "Main navigation" })
+    expect(within(rail).getByRole("link", { name: "Analytics" })).toHaveFocus()
   })
 })
 
@@ -157,11 +194,17 @@ describe("Theme preferences", () => {
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Dark" }))
 
     expect(document.documentElement).toHaveClass("dark")
+    fireEvent.click(
+      screen.getByText("Appearance", { selector: "summary span" }),
+    )
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked()
     expect(localStorage.getItem("subtrack:theme")).toBe("dark")
 
     first.unmount()
     renderRoute("/settings")
+    fireEvent.click(
+      screen.getByText("Appearance", { selector: "summary span" }),
+    )
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked()
     fireEvent.click(screen.getByRole("radio", { name: "Light" }))
     expect(document.documentElement).not.toHaveClass("dark")
@@ -173,6 +216,9 @@ describe("Theme preferences", () => {
     vi.stubGlobal("matchMedia", () => media)
     renderRoute("/settings")
 
+    fireEvent.click(
+      screen.getByText("Appearance", { selector: "summary span" }),
+    )
     expect(screen.getByRole("radio", { name: "System" })).toBeChecked()
     expect(document.documentElement).toHaveClass("dark")
     act(() => {
@@ -198,6 +244,9 @@ describe("Theme preferences", () => {
     })
     renderRoute("/settings")
 
+    fireEvent.click(
+      screen.getByText("Appearance", { selector: "summary span" }),
+    )
     expect(screen.getByRole("radio", { name: "System" })).toBeChecked()
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked()

@@ -1,4 +1,3 @@
-import type { MouseEventHandler } from "react"
 import { Link, useMatch } from "react-router"
 import type { NavigationItem } from "@/app/navigation"
 import {
@@ -11,13 +10,13 @@ import { cn } from "@/lib/utils"
 type NavigationLinkProps = {
   item: NavigationItem
   collapsed?: boolean
-  onClick?: MouseEventHandler<HTMLAnchorElement>
+  mobile?: boolean
 }
 
 export function NavigationLink({
   item,
   collapsed = false,
-  onClick,
+  mobile = false,
 }: NavigationLinkProps) {
   const { icon: Icon, path, title } = item
   const active = useMatch({ path, end: true }) !== null
@@ -25,21 +24,28 @@ export function NavigationLink({
     <Link
       to={path}
       aria-current={active ? "page" : undefined}
-      onClick={onClick}
       className={cn(
-        "relative flex min-h-11 items-center gap-3 rounded-md border border-transparent px-3 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent/60 active:bg-sidebar-accent motion-safe:transition-colors motion-safe:duration-(--duration-fast)",
-        "aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground",
-        "aria-[current=page]:border-primary/40",
-        collapsed && "justify-center px-0 aria-[current=page]:border-primary",
+        "relative flex min-h-11 items-center rounded-md font-medium text-sidebar-foreground hover:bg-sidebar-accent/60 active:bg-sidebar-accent motion-safe:transition-colors motion-safe:duration-(--duration-fast)",
+        "aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground",
+        mobile
+          ? "mobile-navigation-link"
+          : "gap-3 px-3 text-sm aria-[current=page]:bg-sidebar-accent",
+        collapsed && "justify-center px-0",
       )}
     >
-      <Icon
-        size={18}
-        strokeWidth={1.75}
-        aria-hidden="true"
-        className="shrink-0"
-      />
-      <span className={collapsed ? "sr-only" : "min-w-0"}>{title}</span>
+      <span className={mobile ? "mobile-navigation-icon" : "shrink-0"}>
+        <Icon
+          size={18}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="shrink-0"
+        />
+      </span>
+      <span
+        className={collapsed ? "sr-only" : "min-w-0 [overflow-wrap:anywhere]"}
+      >
+        {title}
+      </span>
       {collapsed && active ? (
         <span
           aria-hidden="true"

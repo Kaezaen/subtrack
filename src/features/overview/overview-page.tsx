@@ -17,6 +17,7 @@ import {
   FinancialSummary,
   SpendingDataUnavailable,
   SpendingPanel,
+  spendingTextLink,
 } from "@/features/spending/spending-ui"
 import { useBillingDay } from "@/features/spending/use-billing-day"
 import {
@@ -33,7 +34,11 @@ import {
 import { domainStore } from "@/state/browser-domain-store"
 import { selectSpendingDataUnavailable } from "@/state/domain-selectors"
 import type { DomainStore } from "@/state/domain-store"
-import { UpcomingPayments, type UpcomingWindow } from "./upcoming-payments"
+import {
+  overviewDateFormatter,
+  UpcomingPayments,
+  type UpcomingWindow,
+} from "./upcoming-payments"
 
 export function OverviewPage({
   store = domainStore,
@@ -57,16 +62,15 @@ export function OverviewPage({
     () => getRecurringSpendingReport(subscriptions, settings),
     [subscriptions, settings],
   )
-  const nextSeven = useMemo(
-    () => getUpcomingSpending(subscriptions, today, 7, settings),
-    [subscriptions, settings, today],
-  )
   const upcoming = useMemo(
     () =>
-      upcomingWindow === "7"
-        ? nextSeven
-        : getUpcomingSpending(subscriptions, today, 30, settings),
-    [nextSeven, settings, subscriptions, today, upcomingWindow],
+      getUpcomingSpending(
+        subscriptions,
+        today,
+        upcomingWindow === "7" ? 7 : 30,
+        settings,
+      ),
+    [settings, subscriptions, today, upcomingWindow],
   )
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -105,11 +109,15 @@ export function OverviewPage({
     <>
       <PageHeader
         title={navigation.overview.title}
-        description="Your recurring costs and upcoming payments at a glance."
+        supportingInformation={
+          <time dateTime={today}>
+            {overviewDateFormatter.format(new Date(today + "T00:00:00Z"))}
+          </time>
+        }
         actions={
           <Button
             ref={addButton}
-            className="min-h-11"
+            className="min-h-11 px-2.5 text-xs sm:px-4 sm:text-sm"
             onClick={() => {
               setFeedback(null)
               setAddOpen(true)
@@ -124,121 +132,124 @@ export function OverviewPage({
       {spendingUnavailable ? (
         <SpendingDataUnavailable />
       ) : (
-        <>
-          <FinancialSummary
-            summary={report.summary}
-            upcoming={{
-              total: nextSeven.total,
-              count: nextSeven.occurrences.length,
-            }}
-          />
-          <div className="grid items-start gap-(--panel-gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-            <UpcomingPayments
-              today={today}
-              window={upcomingWindow}
-              onWindowChange={setUpcomingWindow}
-              records={recordsById}
-              categories={categoryById}
-              settings={settings}
-              upcoming={upcoming}
-            />
-            <CategoryBreakdown
-              groups={report.categories}
-              categories={categories}
-              monthly={report.summary.monthly}
-              annual={report.summary.annual}
-            />
-          </div>
-          <SpendingPanel
-            title="Active subscription overview"
-            controls={
-              <Button asChild variant="outline" className="min-h-11">
-                <Link to={navigation.subscriptions.path}>
-                  Manage subscriptions{" "}
-                  <ArrowRight aria-hidden="true" data-icon="inline-end" />
-                </Link>
-              </Button>
-            }
-          >
-            {activePreview.length === 0 ? (
-              <EmptyState
-                icon={ListChecks}
-                headingLevel={3}
-                title={
-                  subscriptions.length === 0
-                    ? "No subscriptions yet"
-                    : "No active subscriptions"
-                }
-                description={
-                  subscriptions.length === 0
-                    ? "Add a service to see its recurring cost and next billing date."
-                    : "Reactivate a subscription to include it in upcoming payments and recurring estimates."
-                }
+        <div className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1.52fr)_minmax(0,1fr)] lg:gap-8">
+          <div className="grid min-w-0 gap-6 lg:gap-7">
+            <FinancialSummary summary={report.summary} />
+            {subscriptions.length > 0 && (
+              <UpcomingPayments
+                today={today}
+                window={upcomingWindow}
+                onWindowChange={setUpcomingWindow}
+                records={recordsById}
+                categories={categoryById}
+                settings={settings}
+                upcoming={upcoming}
               />
-            ) : (
-              <>
-                <ul
-                  aria-label="Active subscriptions by next billing date"
-                  className="divide-y border-y"
-                >
-                  {activePreview.map(({ record, next }) => {
-                    const category = categoryById.get(record.categoryId)
-                    const { price, currencyLabel } = formatPriceParts(
-                      record.amountMinor,
-                      record.currency,
-                    )
-                    return (
-                      <li
-                        key={record.id}
-                        className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-3 py-3 text-small sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]"
-                      >
-                        <div className="flex min-w-0 items-center gap-3 [overflow-wrap:anywhere]">
-                          <ServiceIcon record={record} category={category} />
-                          <div className="min-w-0">
-                            <p className="font-medium">{record.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {category?.name}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right tabular-nums [overflow-wrap:anywhere]">
-                          <p className="font-medium">{price}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {currencyLabel && currencyLabel + " · "}
-                            {frequencyLabels[record.billingFrequency]}
-                          </p>
-                        </div>
-                        <p className="col-span-2 pl-[3.25rem] text-xs text-muted-foreground sm:col-span-1 sm:pl-0 sm:text-right">
-                          {next ? (
-                            <>
-                              Next billing{" "}
-                              <time
-                                className="whitespace-nowrap"
-                                dateTime={next}
-                              >
-                                {formatBillingDate(next)}
-                              </time>
-                            </>
-                          ) : (
-                            "No upcoming date"
-                          )}
-                        </p>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {report.summary.activeSubscriptionCount >
-                  activePreview.length && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Showing {activePreview.length} of{" "}
-                    {report.summary.activeSubscriptionCount} active
-                    subscriptions.
-                  </p>
-                )}
-              </>
             )}
-          </SpendingPanel>
-        </>
+          </div>
+          <div className="grid min-w-0 gap-6 lg:gap-7">
+            {report.summary.activeSubscriptionCount > 0 && (
+              <CategoryBreakdown
+                groups={report.categories}
+                categories={categories}
+                monthly={report.summary.monthly}
+                annual={report.summary.annual}
+                variant="surface"
+              />
+            )}
+            <SpendingPanel
+              title="Subscriptions"
+              variant="plain"
+              headerClassName="items-center"
+              controls={
+                <Link
+                  className={spendingTextLink + " min-h-9 text-caption"}
+                  to={navigation.subscriptions.path}
+                  aria-label="View all subscriptions"
+                >
+                  View all <ArrowRight size={12} aria-hidden="true" />
+                </Link>
+              }
+            >
+              {activePreview.length === 0 ? (
+                <EmptyState
+                  icon={ListChecks}
+                  headingLevel={3}
+                  title={
+                    subscriptions.length === 0
+                      ? "No subscriptions yet"
+                      : "No active subscriptions"
+                  }
+                  description={
+                    subscriptions.length === 0
+                      ? "Add a service to see its recurring cost and next billing date."
+                      : "Reactivate a subscription to include it in upcoming payments and recurring estimates."
+                  }
+                />
+              ) : (
+                <>
+                  <ul
+                    aria-label="Active subscriptions by next billing date"
+                    className="min-w-0 divide-y"
+                  >
+                    {activePreview.map(({ record, next }) => {
+                      const category = categoryById.get(record.categoryId)
+                      const { price, currencyLabel } = formatPriceParts(
+                        record.amountMinor,
+                        record.currency,
+                      )
+                      return (
+                        <li
+                          key={record.id}
+                          className="grid min-w-0 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-center gap-2.5 py-2 text-small"
+                        >
+                          <div className="flex min-w-0 items-center gap-3 [overflow-wrap:anywhere]">
+                            <ServiceIcon record={record} category={category} />
+                            <div className="min-w-0">
+                              <p className="font-semibold">{record.name}</p>
+                              <p className="text-caption text-muted-foreground">
+                                {category && category.name + " · "}
+                                {frequencyLabels[record.billingFrequency]}
+                              </p>
+                              <p className="text-caption text-muted-foreground">
+                                {next ? (
+                                  <>
+                                    Next billing{" "}
+                                    <time dateTime={next}>
+                                      {formatBillingDate(next)}
+                                    </time>
+                                  </>
+                                ) : (
+                                  "No upcoming date"
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right wrap-anywhere tabular-nums">
+                            <p className="font-semibold">{price}</p>
+                            {currencyLabel && (
+                              <p className="text-caption text-muted-foreground">
+                                {currencyLabel}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {report.summary.activeSubscriptionCount >
+                    activePreview.length && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Showing {activePreview.length} of{" "}
+                      {report.summary.activeSubscriptionCount} active
+                      subscriptions.
+                    </p>
+                  )}
+                </>
+              )}
+            </SpendingPanel>
+          </div>
+        </div>
       )}
       {addOpen && (
         <SubscriptionForm

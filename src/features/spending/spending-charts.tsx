@@ -4,12 +4,8 @@ import {
   BarChart,
   CartesianGrid,
   matchByDataKey,
-  Pie,
-  PieChart,
-  type PieSectorShapeProps,
   Rectangle,
   ResponsiveContainer,
-  Sector,
   Tooltip,
   type TooltipContentProps,
   useXAxisScale,
@@ -18,15 +14,14 @@ import {
   YAxis,
 } from "recharts"
 import { type CurrencyCode, currencyFractionDigits } from "@/domain/currencies"
-import { type ExactMinor, formatMinorUnits } from "@/domain/money"
+import { formatMinorUnits } from "@/domain/money"
 
-export type SpendingChartDatum = {
+type SpendingChartDatum = {
   id: string
   label: string
   amountMinor: bigint | null
-  exactWeight?: ExactMinor
-  fill?: string
-  incomplete?: boolean
+  incomplete: boolean
+  partialStart: boolean
 }
 
 type ChartProps = {
@@ -67,63 +62,6 @@ function renderSpendingTooltip({ data, currency }: ChartProps) {
   }
 }
 
-function CategorySector({ isActive, ...geometry }: PieSectorShapeProps) {
-  return (
-    <Sector
-      {...geometry}
-      stroke={isActive ? "var(--foreground)" : "var(--card)"}
-      strokeWidth={isActive ? 2 : 1}
-    />
-  )
-}
-
-export function CategoryDonut({ data, currency }: ChartProps) {
-  const visible = data.filter(
-    ({ amountMinor, exactWeight }) =>
-      (exactWeight?.numerator ?? amountMinor ?? 0n) > 0n,
-  )
-  if (visible.length === 0) return null
-
-  const geometry = visible.map(
-    ({ id, label, amountMinor, fill, exactWeight }) => ({
-      id,
-      label,
-      value: exactWeight
-        ? Number(exactWeight.numerator) / Number(exactWeight.denominator)
-        : Number(amountMinor),
-      fill: fill ?? "var(--chart-1)",
-    }),
-  )
-
-  return (
-    <ResponsiveContainer>
-      <PieChart
-        data={geometry}
-        title="Category spending chart"
-        desc={keyboardDescription}
-      >
-        <Pie
-          data={geometry}
-          dataKey="value"
-          nameKey="label"
-          rootTabIndex={-1}
-          innerRadius="68%"
-          outerRadius="96%"
-          startAngle={90}
-          endAngle={-270}
-          shape={CategorySector}
-          animationMatchBy={matchById}
-          isAnimationActive={false}
-        />
-        <Tooltip
-          content={renderSpendingTooltip({ data: visible, currency })}
-          isAnimationActive={false}
-        />
-      </PieChart>
-    </ResponsiveContainer>
-  )
-}
-
 const months = [
   "Jan",
   "Feb",
@@ -140,7 +78,7 @@ const months = [
 ]
 
 function formatMonthTick(id: string) {
-  return `${months[Number(id.slice(5, 7)) - 1]} ’${id.slice(2, 4)}`
+  return months[Number(id.slice(5, 7)) - 1]
 }
 
 const compactAxisNumber = new Intl.NumberFormat("en-US", {
@@ -150,62 +88,81 @@ const compactAxisNumber = new Intl.NumberFormat("en-US", {
 
 const axisTick = {
   fill: "var(--muted-foreground)",
-  className: "text-caption tabular-nums",
+  className: "text-[0.6875rem] tabular-nums",
 }
 const barCursor = { fill: "var(--accent)" }
 
 function ProjectionBar({ x, y, width, height, payload }: BarShapeProps) {
   if (height <= 0) return null
 
-  const datum: { incomplete?: boolean } | undefined = payload
-  const partial = datum?.incomplete === true
+  const datum: { partialStart?: boolean } | undefined = payload
+  const partialStart = datum?.partialStart === true
   return (
     <Rectangle
       x={x}
       y={y}
       width={width}
       height={height}
-      radius={[3, 3, 0, 0]}
+      radius={[6, 6, 0, 0]}
       fill="var(--chart-1)"
-      fillOpacity={partial ? 0.78 : 1}
-      stroke={partial ? "var(--chart-1)" : "none"}
-      strokeWidth={partial ? 1.5 : undefined}
-      strokeDasharray={partial ? "4 2" : undefined}
+      fillOpacity={partialStart ? 0.5 : 0.83}
+      stroke={partialStart ? "var(--primary)" : "none"}
+      strokeDasharray={partialStart ? "3 2" : undefined}
     />
   )
 }
 
-function ProjectionBaselineMarkers({ data }: Pick<ChartProps, "data">) {
+function ProjectionAnnotations({
+  data,
+  formatAmount,
+}: Pick<ChartProps, "data"> & { formatAmount: (value: number) => string }) {
   const xScale = useXAxisScale()
-  const y = useYAxisScale()?.(0)
-  if (!xScale || y == null) return null
+  const yScale = useYAxisScale()
+  const baseline = yScale?.(0)
+  if (!xScale || !yScale || baseline == null) return null
 
   return (
     <g aria-hidden="true" pointerEvents="none">
       {data.map(({ id, amountMinor, incomplete }) => {
         const x = xScale(id, { position: "middle" })
-        if (x == null || (amountMinor !== null && amountMinor !== 0n))
-          return null
+        if (x == null) return null
 
-        return amountMinor === null ? (
-          <path
-            key={id}
-            d={`M${x - 3},${y - 10}l6,6m0,-6l-6,6`}
-            stroke="var(--warning)"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-          />
-        ) : (
-          <line
-            key={id}
-            x1={x - 4}
-            x2={x + 4}
-            y1={y}
-            y2={y}
-            stroke="var(--chart-1)"
-            strokeWidth={2}
-            strokeDasharray={incomplete ? "2 1" : undefined}
-          />
+        if (amountMinor === null) {
+          return (
+            <path
+              key={id}
+              d={`M${x - 3},${baseline - 10}l6,6m0,-6l-6,6`}
+              stroke="var(--warning)"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+            />
+          )
+        }
+        const y = yScale(Number(amountMinor))
+        if (y == null) return null
+        return (
+          <g key={id}>
+            <text
+              x={x}
+              y={y - 6}
+              textAnchor="middle"
+              fill="var(--foreground)"
+              className="text-[0.625rem] font-semibold tabular-nums"
+            >
+              {formatAmount(Number(amountMinor))}
+            </text>
+            {amountMinor === 0n && (
+              <line
+                x1={x - 4}
+                x2={x + 4}
+                y1={baseline}
+                y2={baseline}
+                stroke="var(--chart-1)"
+                strokeWidth={2}
+                strokeDasharray={incomplete ? "2 1" : undefined}
+              />
+            )}
+          </g>
         )
       })}
     </g>
@@ -215,10 +172,10 @@ function ProjectionBaselineMarkers({ data }: Pick<ChartProps, "data">) {
 export function ProjectionBars({ data, currency }: ChartProps) {
   if (data.length === 0) return null
 
-  const geometry = data.map(({ id, amountMinor, incomplete }) => ({
+  const geometry = data.map(({ id, amountMinor, partialStart }) => ({
     id,
     value: amountMinor === null ? null : Number(amountMinor),
-    incomplete,
+    partialStart,
   }))
   const hasBar = geometry.some(({ value }) => value !== null && value > 0)
   const currencyScale = 10 ** currencyFractionDigits[currency]
@@ -229,6 +186,14 @@ export function ProjectionBars({ data, currency }: ChartProps) {
       ? amount.toExponential(1)
       : compactAxisNumber.format(amount)
   }
+  const partialStart = data.find((datum) => datum.partialStart)?.id
+  const partialTotals = new Set(
+    data
+      .filter(
+        ({ incomplete, amountMinor }) => incomplete && amountMinor !== null,
+      )
+      .map(({ id }) => id),
+  )
 
   return (
     <ResponsiveContainer>
@@ -236,42 +201,45 @@ export function ProjectionBars({ data, currency }: ChartProps) {
         data={geometry}
         title={`Scheduled spending by month in ${currency}`}
         desc={keyboardDescription}
-        margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
-        barCategoryGap="26%"
+        margin={{ top: 14, right: 4, bottom: 0, left: 0 }}
+        barCategoryGap="20%"
       >
         <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis
           dataKey="id"
-          interval="preserveStartEnd"
-          tickFormatter={formatMonthTick}
+          interval={0}
+          tickFormatter={(id: string) =>
+            formatMonthTick(id) +
+            (id === partialStart ? "*" : "") +
+            (partialTotals.has(id) ? "†" : "")
+          }
           tick={axisTick}
           tickLine={false}
-          axisLine={{ stroke: "var(--input)" }}
-          minTickGap={10}
+          axisLine={{ stroke: "var(--border)" }}
           tickMargin={8}
-          height={28}
+          height={31}
         />
         <YAxis
           allowDecimals={false}
           domain={hasBar ? [0, "auto"] : [0, 1]}
           ticks={hasBar ? undefined : [0]}
-          tickCount={4}
+          tickCount={5}
           tickFormatter={formatAmountTick}
           tick={axisTick}
-          tickMargin={8}
+          tickMargin={4}
           tickLine={false}
           axisLine={false}
           width="auto"
         />
         <Bar
           dataKey="value"
-          maxBarSize={56}
+          maxBarSize={46}
           fill="var(--chart-1)"
           shape={ProjectionBar}
           animationMatchBy={matchById}
           isAnimationActive={false}
         />
-        <ProjectionBaselineMarkers data={data} />
+        <ProjectionAnnotations data={data} formatAmount={formatAmountTick} />
         <Tooltip
           content={renderSpendingTooltip({ data, currency })}
           cursor={barCursor}

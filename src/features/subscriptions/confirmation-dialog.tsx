@@ -37,7 +37,8 @@ export function ConfirmationDialog({
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-(--scrim) duration-(--duration-fast) motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0" />
         <AlertDialog.Content
-          className="confirmation-panel fixed inset-x-4 top-1/2 z-[61] mx-auto max-w-md -translate-y-1/2 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-5 text-popover-foreground shadow-(--elevation-overlay) duration-(--duration-fast) ease-(--ease-shell) motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 sm:p-6"
+          data-slot="alert-dialog-content"
+          className="confirmation-panel fixed inset-x-4 top-1/2 z-[61] mx-auto max-w-md -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[1.375rem] border bg-popover p-5 text-popover-foreground shadow-(--elevation-overlay) duration-(--duration-fast) ease-(--ease-shell) motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 sm:p-6"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             onRestoreFocus()
@@ -59,7 +60,7 @@ export function ConfirmationDialog({
             <AlertDialog.Cancel asChild>
               <Button
                 variant="outline"
-                className="min-h-11 grow sm:grow-0"
+                className="h-auto min-h-11 grow whitespace-normal sm:grow-0"
                 disabled={pending}
               >
                 {dismissLabel}
@@ -67,7 +68,7 @@ export function ConfirmationDialog({
             </AlertDialog.Cancel>
             <Button
               variant="destructive"
-              className="min-h-11 grow sm:grow-0"
+              className="h-auto min-h-11 grow whitespace-normal sm:grow-0"
               disabled={pending || confirmDisabled}
               onClick={onConfirm}
             >

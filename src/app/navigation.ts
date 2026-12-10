@@ -20,9 +20,10 @@ export const navigation = {
 
 export type NavigationItem = (typeof navigation)[keyof typeof navigation]
 
-export const workspaceLinks = [
+export const navigationItems = [
   navigation.overview,
   navigation.subscriptions,
   navigation.calendar,
   navigation.analytics,
+  navigation.settings,
 ]

@@ -1,5 +1,5 @@
 import { CalendarRange } from "lucide-react"
-import { lazy } from "react"
+import { lazy, useId, useState } from "react"
 import { EmptyState } from "@/components/empty-state"
 import type { CurrencyCode } from "@/domain/currencies"
 import type { getScheduledSpendingProjection } from "@/domain/spending"
@@ -7,7 +7,9 @@ import { ChartFrame } from "@/features/spending/chart-frame"
 import { ReportTable } from "@/features/spending/report-table"
 import {
   type ProjectionWindow,
+  ExchangeRateLink,
   SpendingPanel,
+  spendingTextLink,
   TotalCell,
   WindowControls,
 } from "@/features/spending/spending-ui"
@@ -15,6 +17,7 @@ import {
   formatBillingDate,
   formatPriceParts,
 } from "@/features/subscriptions/subscription-model"
+import { cn } from "@/lib/utils"
 
 const ProjectionBars = lazy(async () => ({
   default: (await import("@/features/spending/spending-charts")).ProjectionBars,
@@ -30,6 +33,11 @@ export const projectionMonths = {
   "6": 6,
   "12": 12,
 } as const satisfies Record<ProjectionPeriod, ProjectionWindow>
+const chartWidths = {
+  "3": "min-w-[12rem]",
+  "6": "min-w-[16rem]",
+  "12": "min-w-[35rem]",
+} as const
 
 const monthFormatter = new Intl.DateTimeFormat("en", {
   month: "short",
@@ -39,6 +47,15 @@ const monthFormatter = new Intl.DateTimeFormat("en", {
 export function monthName(month: string) {
   return monthFormatter.format(new Date(month + "-01T00:00:00Z"))
 }
+const shortBillingDate = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+})
+const monthOnly = new Intl.DateTimeFormat("en", {
+  month: "long",
+  timeZone: "UTC",
+})
 
 export function ScheduledProjection({
   months,
@@ -46,13 +63,17 @@ export function ScheduledProjection({
   onPeriodChange,
   currency,
   activeCount,
+  hasSubscriptions,
 }: {
   months: ReturnType<typeof getScheduledSpendingProjection>
   period: ProjectionPeriod
   onPeriodChange: (value: ProjectionPeriod) => void
   currency: CurrencyCode
   activeCount: number
+  hasSubscriptions: boolean
 }) {
+  const [dataVisible, setDataVisible] = useState(false)
+  const dataId = useId()
   const missing = [
     ...new Set(
       months.flatMap(({ total }) =>
@@ -60,7 +81,9 @@ export function ScheduledProjection({
       ),
     ),
   ].sort()
+  const first = months[0]
   const last = months.at(-1)
+  const hasProjection = activeCount > 0 && first && last
   const hasUnavailable = months.some(({ total }) => total.amountMinor === null)
   const hasPartial = months.some(
     ({ total }) => total.amountMinor !== null && !total.complete,
@@ -68,10 +91,18 @@ export function ScheduledProjection({
 
   return (
     <SpendingPanel
-      title="Scheduled spending projection"
-      description="Estimated bills from today, grouped by calendar month."
+      title="Scheduled spending"
+      description={
+        hasProjection
+          ? `${formatBillingDate(first.start)} to ${formatBillingDate(last.end)}`
+          : undefined
+      }
+      variant="surface"
+      className="px-3 py-3.5 sm:p-(--panel-spacing)"
+      headerClassName="items-center"
       controls={
         <WindowControls
+          className="w-full sm:w-auto"
           label="Projection period"
           value={period}
           options={periods}
@@ -79,50 +110,34 @@ export function ScheduledProjection({
         />
       }
     >
-      {activeCount === 0 || !last ? (
+      {!hasProjection ? (
         <EmptyState
           icon={CalendarRange}
           headingLevel={3}
-          title="No scheduled spending yet"
-          description="Active subscriptions will appear in the months when they are scheduled to bill."
+          title={
+            activeCount > 0
+              ? "No scheduled spending yet"
+              : hasSubscriptions
+                ? "No active subscriptions to analyze"
+                : "No subscriptions to analyze"
+          }
+          description={
+            activeCount > 0
+              ? "Active subscriptions will appear in the months when they are scheduled to bill."
+              : hasSubscriptions
+                ? "Reactivate a subscription to include it in the analysis."
+                : "Add a subscription to build your recurring spending analysis."
+          }
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3 text-small">
-            <p className="font-medium tabular-nums">
-              {formatBillingDate(months[0].start)} to{" "}
-              {formatBillingDate(last.end)}
-            </p>
-            <p className="text-muted-foreground">
-              {months[0].partial
-                ? "First month is counted from today"
-                : "Full calendar months"}
-            </p>
-          </div>
-          <div className="mt-3 grid min-w-0 gap-1">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-caption text-muted-foreground">
-              <span>{currency}</span>
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {hasPartial && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="size-3 rounded-xs border border-dashed border-chart-1 bg-chart-1/78"
-                    />
-                    Partial amount
-                  </span>
-                )}
-                {hasUnavailable && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="text-warning">
-                      ×
-                    </span>
-                    Unavailable
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="h-52 min-w-0 sm:h-64">
+          <div
+            className="min-w-0 overflow-x-auto rounded-sm focus-visible:outline-offset-[-3px]"
+            role="region"
+            aria-label={`Scrollable ${period}-month projection`}
+            tabIndex={0}
+          >
+            <div className={cn("h-52 sm:h-66 lg:h-70", chartWidths[period])}>
               <ChartFrame>
                 <ProjectionBars
                   currency={currency}
@@ -131,16 +146,64 @@ export function ScheduledProjection({
                     label: monthName(month) + (partial ? " (from today)" : ""),
                     amountMinor: total.amountMinor,
                     incomplete: !total.complete,
+                    partialStart: partial,
                   }))}
                 />
               </ChartFrame>
             </div>
           </div>
-          {missing.length > 0 && (
-            <p className="mt-2 text-small text-muted-foreground">
-              Missing {missing.join(", ")} rates to {currency}. Months with
-              missing rates show only converted amounts. The data table includes
-              amounts in their original currencies.
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 text-caption">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
+              <span className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-xs bg-chart-1"
+                />
+                {missing.length > 0
+                  ? "Known scheduled subtotal"
+                  : "Scheduled total"}{" "}
+                ({currency})
+              </span>
+              {hasUnavailable && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="text-warning">
+                    ×
+                  </span>{" "}
+                  Unavailable
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              aria-controls={dataId}
+              aria-expanded={dataVisible}
+              className={spendingTextLink + " ml-auto min-h-10"}
+              onClick={() => setDataVisible((visible) => !visible)}
+            >
+              {dataVisible ? "Hide data table" : "View data table"}
+            </button>
+          </div>
+          {(first.partial || missing.length > 0) && (
+            <p className="text-caption wrap-anywhere text-warning">
+              {first.partial && (
+                <>
+                  * {monthOnly.format(new Date(first.start + "T00:00:00Z"))}{" "}
+                  starts on{" "}
+                  <time dateTime={first.start}>
+                    {shortBillingDate.format(
+                      new Date(first.start + "T00:00:00Z"),
+                    )}
+                  </time>
+                  .{" "}
+                </>
+              )}
+              {missing.length > 0 && (
+                <>
+                  {hasPartial && "† "}
+                  Missing exchange rates for {missing.join(", ")} payments.{" "}
+                  <ExchangeRateLink currencies={missing} />
+                </>
+              )}
             </p>
           )}
           {months.every(({ occurrenceCount }) => occurrenceCount === 0) && (
@@ -148,14 +211,11 @@ export function ScheduledProjection({
               No payments are scheduled in this period.
             </p>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">
-            Estimates use current subscriptions, prices, and saved exchange
-            rates.
-          </p>
-          <details className="mt-3 rounded-md border px-3">
-            <summary className="min-h-11 cursor-pointer rounded py-3 text-small font-medium">
-              View projection data
-            </summary>
+          <div id={dataId} hidden={!dataVisible} className="mt-3 border-t pt-2">
+            <p className="text-caption text-muted-foreground">
+              Estimates use current subscriptions, prices, and saved exchange
+              rates.
+            </p>
             <ReportTable
               label="Scheduled monthly spending"
               headings={[
@@ -199,7 +259,7 @@ export function ScheduledProjection({
                 }),
               )}
             />
-          </details>
+          </div>
         </>
       )}
     </SpendingPanel>

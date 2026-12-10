@@ -70,7 +70,7 @@ function SheetContent({
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2.5 right-2.5 size-11"
+              className="absolute top-2.5 right-2.5 size-[44px]"
               size="icon-sm"
             >
               <XIcon aria-hidden="true" />

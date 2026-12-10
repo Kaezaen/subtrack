@@ -72,10 +72,46 @@ function seed(...records: ReturnType<typeof subscription>[]) {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   localStorage.clear()
 })
 
 describe("subscription management", () => {
+  it("keeps the form within a shortened visual viewport until the keyboard closes", async () => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: window.innerHeight,
+      offsetTop: 0,
+      scale: 1,
+    })
+    vi.stubGlobal("visualViewport", viewport)
+    const removeListener = vi.spyOn(viewport, "removeEventListener")
+    renderSubscriptions()
+    fireEvent.click(screen.getByRole("button", { name: "Add subscription" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add subscription",
+    })
+
+    viewport.height -= 240
+    viewport.offsetTop = 20
+    viewport.dispatchEvent(new Event("resize"))
+    expect(dialog.style.getPropertyValue("--subscription-visible-height")).toBe(
+      viewport.height + "px",
+    )
+    expect(dialog.style.getPropertyValue("--subscription-bottom-inset")).toBe(
+      "220px",
+    )
+
+    viewport.height = window.innerHeight
+    viewport.offsetTop = 0
+    viewport.dispatchEvent(new Event("scroll"))
+    expect(dialog.style.getPropertyValue("--subscription-bottom-inset")).toBe(
+      "0px",
+    )
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    expect(removeListener).toHaveBeenCalledWith("resize", expect.any(Function))
+    expect(removeListener).toHaveBeenCalledWith("scroll", expect.any(Function))
+  })
+
   it("updates the next billing date when the local day changes while the page is open", () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     try {
@@ -98,9 +134,7 @@ describe("subscription management", () => {
 
   it("validates, previews month-end, accepts one submission, and hydrates on reopening", async () => {
     const { store, unmount } = renderSubscriptions()
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Add subscription" })[0],
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Add subscription" }))
     const dialog = await screen.findByRole("dialog", {
       name: "Add subscription",
     })
@@ -216,19 +250,32 @@ describe("subscription management", () => {
       }),
     )
     const { unmount } = renderSubscriptions()
+    const filters = screen.getByRole("button", { name: "Filters" })
+    expect(filters).toHaveAttribute("aria-expanded", "false")
     fireEvent.change(screen.getByLabelText("Search subscriptions"), {
       target: { value: "design" },
     })
+    fireEvent.click(filters)
+    expect(filters).toHaveAttribute("aria-expanded", "true")
     fireEvent.change(screen.getByLabelText("Category"), {
       target: { value: "music" },
     })
+    expect(filters).toHaveAccessibleName("Filters (1)")
     expect(
       screen.getByRole("heading", { name: "No matching subscriptions" }),
     ).toBeVisible()
+    fireEvent.click(filters)
+    expect(filters).toHaveAttribute("aria-expanded", "false")
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
+    expect(screen.getByLabelText("Search subscriptions")).toHaveFocus()
+    expect(screen.getByLabelText("Search subscriptions")).toHaveValue("")
+    expect(filters).toHaveAccessibleName("Filters")
+    fireEvent.click(filters)
+    expect(screen.getByLabelText("Category")).toHaveValue("")
     fireEvent.change(screen.getByLabelText("Sort by"), {
       target: { value: "cost-high" },
     })
+    expect(filters).toHaveAccessibleName("Filters (1)")
     expect(screen.getByText(/No USD to IDR rate/)).toBeVisible()
     await menu("Design Suite", "Delete subscription")
     let dialog = await screen.findByRole("alertdialog", {
@@ -265,9 +312,7 @@ describe("subscription management", () => {
   it("keeps a protected stored value and reports a session-only accepted change", async () => {
     localStorage.setItem(domainStorageKey, "{invalid")
     renderSubscriptions()
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Add subscription" })[0],
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Add subscription" }))
     const dialog = await screen.findByRole("dialog", {
       name: "Add subscription",
     })
@@ -292,9 +337,7 @@ describe("subscription management", () => {
       createId: () => firstId,
     })
     renderSubscriptions(store)
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Add subscription" })[0],
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Add subscription" }))
     const dialog = await screen.findByRole("dialog", {
       name: "Add subscription",
     })
@@ -314,9 +357,7 @@ describe("subscription management", () => {
 
   it("guards dirty navigation until the draft is explicitly discarded", async () => {
     const { router } = renderSubscriptions()
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Add subscription" })[0],
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Add subscription" }))
     const form = await screen.findByRole("dialog", { name: "Add subscription" })
     setField(form, "Service name", "Draft name")
     await act(() => router.navigate("/elsewhere"))
@@ -348,9 +389,7 @@ describe("subscription management", () => {
       throw new DOMException("Test quota failure", "QuotaExceededError")
     })
     const { store } = renderSubscriptions()
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Add subscription" })[0],
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Add subscription" }))
     const dialog = await screen.findByRole("dialog", {
       name: "Add subscription",
     })

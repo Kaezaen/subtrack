@@ -1,11 +1,9 @@
-import { ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
 import { useStore } from "zustand"
 import { navigation } from "@/app/navigation"
-import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
-import { Button } from "@/components/ui/button"
 import { getUpcomingPayments } from "@/domain/billing"
 import { formatMinorUnits } from "@/domain/money"
 import {
@@ -13,21 +11,19 @@ import {
   getScheduledSpendingProjection,
   getSpendingInsights,
 } from "@/domain/spending"
+import { CategoryBreakdown } from "@/features/spending/category-breakdown"
 import {
   FinancialSummary,
-  formatTotal,
   SpendingDataUnavailable,
   SpendingPanel,
+  spendingTextLink,
+  TotalCell,
 } from "@/features/spending/spending-ui"
 import { useBillingDay } from "@/features/spending/use-billing-day"
 import { domainStore } from "@/state/browser-domain-store"
 import { selectSpendingDataUnavailable } from "@/state/domain-selectors"
 import type { DomainStore } from "@/state/domain-store"
-import {
-  CategoryAnalytics,
-  ExpenseRanking,
-  FrequencyDistribution,
-} from "./analytics-breakdowns"
+import { ExpenseRanking, FrequencyDistribution } from "./analytics-breakdowns"
 import {
   monthName,
   projectionMonths,
@@ -88,57 +84,35 @@ export function AnalyticsPage({
 
   return (
     <>
-      <PageHeader
-        title={navigation.analytics.title}
-        description="Examine recurring commitments and the costs scheduled ahead."
-        actions={
-          <Button asChild variant="outline" className="min-h-11">
-            <Link to={navigation.subscriptions.path}>
-              Manage subscriptions{" "}
-              <ArrowRight aria-hidden="true" data-icon="inline-end" />
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title={navigation.analytics.title} />
       {spendingUnavailable ? (
         <SpendingDataUnavailable />
       ) : (
         <>
-          {report.summary.activeSubscriptionCount === 0 ? (
-            <div className="rounded-lg border bg-card p-(--panel-spacing) text-card-foreground">
-              <EmptyState
-                icon={ChartNoAxesColumnIncreasing}
-                title={
-                  subscriptions.length === 0
-                    ? "No subscriptions to analyze"
-                    : "No active subscriptions to analyze"
-                }
-                description={
-                  subscriptions.length === 0
-                    ? "Add a subscription to build your recurring spending analysis."
-                    : "Reactivate a subscription to include it in the analysis."
-                }
-              />
-            </div>
-          ) : null}
-          <FinancialSummary summary={report.summary} />
           <ScheduledProjection
             months={projection}
             period={period}
             onPeriodChange={setPeriod}
             currency={settings.baseCurrency}
             activeCount={report.summary.activeSubscriptionCount}
+            hasSubscriptions={subscriptions.length > 0}
           />
-          <CategoryAnalytics report={report} categories={categories} />
-          <div className="grid items-start gap-(--panel-gap) xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-            <FrequencyDistribution groups={report.frequencies} />
-            <SpendingPanel title="Spending insights">
-              {report.summary.activeSubscriptionCount === 0 ? (
-                <p className="text-small text-muted-foreground">
-                  Insights appear when you have active subscriptions.
-                </p>
-              ) : (
-                <dl className="divide-y border-t text-small">
+          {report.summary.activeSubscriptionCount > 0 && (
+            <div className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.21fr)] lg:gap-8">
+              <CategoryBreakdown
+                groups={report.categories}
+                categories={categories}
+                monthly={report.summary.monthly}
+                annual={report.summary.annual}
+              />
+              <ExpenseRanking
+                ranking={report.ranking}
+                records={records}
+                categories={categoryById}
+              />
+              <FrequencyDistribution groups={report.frequencies} />
+              <SpendingPanel title="Spending insights" variant="plain">
+                <dl className="divide-y text-small">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5">
                     <dt className="text-muted-foreground">
                       Scheduled payments in the next 30 days
@@ -155,7 +129,7 @@ export function AnalyticsPage({
                       <dd className="mt-0.5 font-medium">
                         {categoryById.get(highestCategory.categoryId)?.name}{" "}
                         <span className="font-normal tabular-nums text-muted-foreground">
-                          · {formatTotal(highestCategory.monthly)}
+                          · <TotalCell total={highestCategory.monthly} />
                         </span>
                       </dd>
                     </div>
@@ -185,7 +159,7 @@ export function AnalyticsPage({
                       <dd className="mt-0.5 font-medium">
                         {monthName(busiestMonth.month)}{" "}
                         <span className="font-normal tabular-nums text-muted-foreground">
-                          · {formatTotal(busiestMonth.total)}
+                          · <TotalCell total={busiestMonth.total} />
                         </span>
                       </dd>
                     </div>
@@ -204,14 +178,32 @@ export function AnalyticsPage({
                     </div>
                   )}
                 </dl>
-              )}
-            </SpendingPanel>
+              </SpendingPanel>
+            </div>
+          )}
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t pt-2">
+            {report.summary.activeSubscriptionCount > 0 && (
+              <details className="group max-w-full">
+                <summary className={spendingTextLink + " min-h-11 text-small"}>
+                  <span className="group-open:hidden">
+                    View recurring estimates
+                  </span>
+                  <span className="hidden group-open:inline">
+                    Hide recurring estimates
+                  </span>
+                </summary>
+                <div className="pt-2">
+                  <FinancialSummary summary={report.summary} />
+                </div>
+              </details>
+            )}
+            <Link
+              className={spendingTextLink + " min-h-11 text-small"}
+              to={navigation.subscriptions.path}
+            >
+              Manage subscriptions <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-          <ExpenseRanking
-            ranking={report.ranking}
-            records={records}
-            categories={categoryById}
-          />
         </>
       )}
     </>

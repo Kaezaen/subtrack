@@ -8,15 +8,12 @@ import { Button } from "@/components/ui/button"
 export function NotFoundPage() {
   return (
     <>
-      <PageHeader
-        title="Page not found"
-        description="We couldn’t find a Subtrack page at this address."
-      />
-      <div className="rounded-lg border bg-card p-(--panel-spacing) text-card-foreground">
+      <PageHeader title="Page not found" />
+      <div className="rounded-(--surface-radius) bg-card p-(--panel-spacing) text-card-foreground">
         <EmptyState
           icon={FileQuestion}
-          title="Return to your workspace"
-          description="Open Overview or choose another page from the navigation."
+          title="This address has no page"
+          description="Check the address or return to Overview."
           action={
             <Button asChild variant="outline" className="min-h-11">
               <Link to={navigation.overview.path}>

@@ -36,6 +36,9 @@ describe("currency and regional settings", () => {
       status: "paused",
     })
     render(<CurrencySettings store={store} />)
+    fireEvent.click(
+      screen.getByText("Exchange rates", { selector: "summary span" }),
+    )
 
     const rates = screen.getByRole("region", { name: "Manual exchange rates" })
     const source = within(rates).getByRole("combobox", {

@@ -1,5 +1,6 @@
+import { cn } from "cn"
 import { ArrowUpRight } from "lucide-react"
-import type { ReactNode } from "react"
+import { type ReactNode, useRef } from "react"
 import { Link } from "react-router"
 import { navigation } from "@/app/navigation"
 import { Button } from "@/components/ui/button"
@@ -69,6 +70,7 @@ export function SubscriptionDetails({
   onClose: () => void
   onRestoreFocus: () => void
 }) {
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const preview = subscriptionPreview(record, today)
   const { price, currencyLabel } = formatPriceParts(
     record.amountMinor,
@@ -82,22 +84,31 @@ export function SubscriptionDetails({
       }}
     >
       <SheetContent
-        className={sheetLayout}
+        side="bottom"
+        className={cn(sheetLayout, "overflow-y-auto overscroll-contain")}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          titleRef.current?.focus()
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           onRestoreFocus()
         }}
       >
-        <SheetHeader className="shrink-0 flex-row items-start gap-3 border-b px-4 py-4 pr-16 sm:px-6 sm:pr-16">
+        <SheetHeader className="shrink-0 flex-row items-start gap-3 border-b px-4 py-4 pr-[64px] sm:px-6 sm:pr-[88px]">
           <ServiceIcon record={record} category={category} />
           <div className="min-w-0">
-            <SheetTitle className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+            <SheetTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="rounded-sm text-xl font-semibold tracking-tight wrap-anywhere"
+            >
               {record.name}
             </SheetTitle>
             <SheetDescription>Subscription details</SheetDescription>
           </div>
         </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
+        <div className="min-w-0 shrink-0 space-y-5 p-4 sm:p-6">
           <dl className="grid grid-cols-2 gap-4">
             <Detail label="Price">
               {price}
@@ -129,7 +140,7 @@ export function SubscriptionDetails({
               )}
             </Detail>
           </dl>
-          <div className="rounded-lg border bg-muted/40 p-3 sm:p-4">
+          <div className="rounded-xl bg-secondary p-3 text-secondary-foreground sm:p-4">
             <h3 className="text-sm font-semibold">Recurring estimates</h3>
             {preview ? (
               <dl className="mt-2 grid grid-cols-2 gap-3">
@@ -204,7 +215,7 @@ export function SubscriptionDetails({
               <div className="flex flex-wrap gap-2">
                 <Button
                   id={editButtonId}
-                  className="min-h-11 grow sm:grow-0"
+                  className="h-auto min-h-11 grow whitespace-normal sm:grow-0"
                   onClick={(event) =>
                     onAction("edit", record.id, event.currentTarget)
                   }
@@ -216,7 +227,7 @@ export function SubscriptionDetails({
                   <Button
                     key={action}
                     variant="outline"
-                    className="min-h-11 grow sm:grow-0"
+                    className="h-auto min-h-11 grow whitespace-normal sm:grow-0"
                     aria-disabled={busy}
                     onClick={(event) =>
                       onAction(action, record.id, event.currentTarget)

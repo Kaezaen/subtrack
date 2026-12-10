@@ -4,13 +4,13 @@
 
 Subtrack is a React and Vite SPA built with strict TypeScript. React Router uses browser history for five pages and an application-level not-found route. The Vercel configuration serves the static `dist/` build with a rewrite to `index.html` for nested routes. Its install and build commands use Corepack to select the pnpm release pinned in `package.json`.
 
-The sidebar and Settings read the application version from `package.json`. Vite reads the same value for the `application-version` HTML metadata. The application version and the persisted data schema version evolve independently.
+Settings and Vite read the application version from `package.json`. Vite writes it to the `application-version` HTML metadata. The development build uses `1.1.0-dev.0` and the persisted snapshot still uses schema version 1.
 
 Tailwind CSS v4 uses the Vite integration. shadcn/ui supplies local Radix-based primitives with CSS variables, and Lucide React supplies icons. Vitest, jsdom, and React Testing Library cover domain and application behavior.
 
 ## Application shell and appearance
 
-The root route renders `AppShell` and its nested outlet. Route metadata supplies the header and browser title. The desktop sidebar can collapse to an icon rail. A modal Sheet provides navigation below 1024 px.
+The root route renders `AppShell` and its nested outlet. Route metadata supplies the browser title. The desktop sidebar can collapse to an icon rail and the tablet layout uses this rail automatically. The shell renders the fixed mobile navigation below 700 px. Both layouts read the same five route definitions. The application bundles its Inter font locally.
 
 `ThemeProvider` owns Light, Dark, and System. Its controls write `subtrack:theme`, the document head applies the initial theme, and React follows operating-system changes in System mode. Sidebar collapse uses `subtrack:sidebar-collapsed`. The domain snapshot contains currency preferences. Domain initialization, replacement, and reset leave the appearance keys untouched.
 

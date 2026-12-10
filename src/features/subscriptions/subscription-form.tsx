@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import { ChevronDown } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 import { useBlocker } from "react-router"
 import { Button } from "@/components/ui/button"
@@ -52,6 +52,37 @@ const accentSwatches = {
   "#356A73": "Teal",
 }
 
+function fitFormToVisibleViewport(sheet: HTMLDivElement | null) {
+  const viewport = window.visualViewport
+  if (!viewport || !sheet) return
+
+  const update = () => {
+    // During pinch zoom, let the browser pan the page and its controls.
+    if (viewport.scale !== 1) {
+      sheet.style.removeProperty("--subscription-visible-height")
+      sheet.style.removeProperty("--subscription-bottom-inset")
+      return
+    }
+    const inset = window.innerHeight - viewport.height - viewport.offsetTop
+    sheet.style.setProperty(
+      "--subscription-visible-height",
+      viewport.height + "px",
+    )
+    sheet.style.setProperty(
+      "--subscription-bottom-inset",
+      Math.max(0, inset) + "px",
+    )
+  }
+
+  update()
+  viewport.addEventListener("resize", update)
+  viewport.addEventListener("scroll", update)
+  return () => {
+    viewport.removeEventListener("resize", update)
+    viewport.removeEventListener("scroll", update)
+  }
+}
+
 export function SubscriptionForm({
   record,
   baseCurrency,
@@ -82,7 +113,7 @@ export function SubscriptionForm({
   )
   const [discardOpen, setDiscardOpen] = useState(false)
   const pendingRef = useRef(false)
-  const sheetRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const discardTrigger = useRef<HTMLElement | null>(null)
   const dirty = (Object.keys(initial) as DraftField[]).some(
     (field) => initial[field] !== draft[field],
@@ -107,6 +138,8 @@ export function SubscriptionForm({
           today,
         )
       : null
+  const showNextBilling =
+    preview && preview.nextBillingDate !== draft.firstBillingDate
 
   useEffect(() => {
     if (!dirty) return
@@ -205,37 +238,40 @@ export function SubscriptionForm({
       }}
     >
       <SheetContent
-        ref={sheetRef}
+        ref={fitFormToVisibleViewport}
+        side="bottom"
         className={sheetLayout}
         onOpenAutoFocus={(event) => {
-          if (!window.matchMedia?.("(pointer: coarse)").matches) return
-          const closeButton =
-            sheetRef.current?.querySelector<HTMLButtonElement>(
-              '[data-slot="sheet-close"]',
-            )
-          if (!closeButton) return
+          if (
+            !window.matchMedia?.("(width < 700px), (pointer: coarse)").matches
+          )
+            return
           event.preventDefault()
-          closeButton.focus()
+          titleRef.current?.focus()
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           onRestoreFocus()
         }}
       >
-        <SheetHeader className="shrink-0 border-b px-4 py-4 pr-16 sm:px-6 sm:pr-16">
-          <SheetTitle className="text-xl font-semibold tracking-tight">
+        <SheetHeader className="min-h-15 shrink-0 justify-center border-b px-3.5 py-3 pr-16 sm:px-[1.125rem] sm:pr-16">
+          <SheetTitle
+            ref={titleRef}
+            tabIndex={-1}
+            className="rounded-sm text-xl font-semibold tracking-tight wrap-anywhere"
+          >
             {record ? "Edit subscription" : "Add subscription"}
           </SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="sr-only">
             Enter the price and billing schedule for this service.
           </SheetDescription>
         </SheetHeader>
         <form
           noValidate
-          className="flex min-h-0 flex-1 flex-col"
+          className="@container/form flex min-h-0 flex-1 flex-col"
           onSubmit={submit}
         >
-          <div className="min-h-0 flex-1 scroll-py-3 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <div className="min-h-0 flex-1 scroll-py-3 space-y-3 overflow-y-auto overscroll-contain px-3.5 py-4 sm:px-[1.125rem]">
             <Field {...fieldProps("name")} label="Service name">
               <input
                 {...controlProps("name")}
@@ -245,7 +281,7 @@ export function SubscriptionForm({
                 onChange={(event) => change("name", event.target.value)}
               />
             </Field>
-            <div className="grid grid-cols-2 items-start gap-4">
+            <div className="grid items-start gap-x-2.5 gap-y-3 @min-[17rem]/form:grid-cols-2">
               <Field id={fieldId("price")} label="Price">
                 <input
                   {...controlProps("price")}
@@ -281,7 +317,7 @@ export function SubscriptionForm({
                 id={priceFeedbackId}
                 aria-live="polite"
                 className={cn(
-                  "col-span-2 -mt-2 min-h-[2lh] text-xs",
+                  "col-span-full -mt-2 text-xs",
                   errors.price ? "text-destructive" : "text-muted-foreground",
                 )}
               >
@@ -290,7 +326,7 @@ export function SubscriptionForm({
               {draft.currency !== initial.currency && (
                 <p
                   id={fieldId("currency") + "-hint"}
-                  className="col-span-2 text-xs text-muted-foreground"
+                  className="col-span-full text-xs text-muted-foreground"
                 >
                   The price has not been converted. Review the amount in{" "}
                   {draft.currency}.
@@ -333,7 +369,7 @@ export function SubscriptionForm({
                 </select>
               </Field>
               <Field
-                className="col-span-2"
+                className="col-span-full"
                 {...fieldProps(
                   "firstBillingDate",
                   record
@@ -355,7 +391,7 @@ export function SubscriptionForm({
             </div>
             <section
               aria-labelledby={prefix + "-preview-title"}
-              className="rounded-lg border bg-muted/40 p-3 sm:p-4"
+              className="rounded-xl bg-secondary p-3 text-secondary-foreground"
             >
               <h3
                 id={prefix + "-preview-title"}
@@ -363,8 +399,22 @@ export function SubscriptionForm({
               >
                 Billing preview
               </h3>
+              {dateValid && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {frequencyLabels[draft.billingFrequency]} billing from{" "}
+                  <time dateTime={draft.firstBillingDate}>
+                    {formatBillingDate(draft.firstBillingDate)}
+                  </time>
+                  .
+                </p>
+              )}
               {preview ? (
-                <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <dl
+                  className={cn(
+                    "mt-2 grid grid-cols-2 gap-2",
+                    showNextBilling && "sm:grid-cols-3",
+                  )}
+                >
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">
                       Monthly estimate
@@ -381,37 +431,39 @@ export function SubscriptionForm({
                       {formatMinorUnits(preview.annual, draft.currency)}
                     </dd>
                   </div>
-                  <div className="col-span-2 border-t pt-2 sm:col-span-1 sm:border-0 sm:pt-0">
-                    <dt className="text-xs text-muted-foreground">
-                      Next billing
-                    </dt>
-                    <dd className="font-medium tabular-nums">
-                      {preview.nextBillingDate
-                        ? formatBillingDate(preview.nextBillingDate)
-                        : "No upcoming date"}
-                    </dd>
-                  </div>
+                  {showNextBilling && (
+                    <div className="col-span-2 border-t pt-2 sm:col-span-1 sm:border-0 sm:pt-0">
+                      <dt className="text-xs text-muted-foreground">
+                        Next billing
+                      </dt>
+                      <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
+                        {preview.nextBillingDate
+                          ? formatBillingDate(preview.nextBillingDate)
+                          : "No upcoming date"}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
               ) : (
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {status === "active"
                     ? "Enter a valid price and first billing date to see estimates."
                     : "Estimates are available for active subscriptions."}
                 </p>
               )}
             </section>
-            <div className="border-t pt-2">
+            <div>
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-11 px-2"
+                className="min-h-11 max-w-full px-1 text-primary whitespace-normal"
                 aria-expanded={additional}
                 aria-controls={prefix + "-additional"}
                 onClick={() => setAdditional(!additional)}
               >
-                <ChevronDown
+                <ChevronRight
                   aria-hidden="true"
-                  className={additional ? "rotate-180" : undefined}
+                  className={additional ? "rotate-90" : undefined}
                 />
                 Additional details
               </Button>
@@ -479,17 +531,17 @@ export function SubscriptionForm({
               </div>
             </div>
           </div>
-          <SheetFooter className="shrink-0 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <SheetFooter className="shrink-0 border-t px-3.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-[1.125rem]">
             {saveError && (
               <p role="alert" className="text-sm text-destructive">
                 {saveError}
               </p>
             )}
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 sm:flex sm:flex-wrap sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-11 grow sm:grow-0"
+                className="h-auto min-h-11 min-w-0 px-2 whitespace-normal wrap-anywhere sm:px-3"
                 onClick={requestClose}
                 disabled={pending}
               >
@@ -497,7 +549,7 @@ export function SubscriptionForm({
               </Button>
               <Button
                 type="submit"
-                className="min-h-11 grow sm:grow-0"
+                className="h-auto min-h-11 min-w-0 px-2 whitespace-normal wrap-anywhere sm:px-3"
                 disabled={pending}
               >
                 {pending

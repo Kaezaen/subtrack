@@ -5,7 +5,7 @@ export function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground",
+        "grid size-8 shrink-0 place-items-center rounded-[0.5625rem] bg-brand text-brand-foreground",
         className,
       )}
     >

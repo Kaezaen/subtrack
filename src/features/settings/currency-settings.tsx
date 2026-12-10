@@ -1,12 +1,11 @@
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  ChartNoAxesColumn,
+} from "lucide-react"
 import { type FormEvent, useId, useMemo, useRef, useState } from "react"
 import { useStore } from "zustand"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card"
 import { type CurrencyCode, currencyCodes } from "@/domain/currencies"
 import {
   currencyCodeSchema,
@@ -21,14 +20,13 @@ import {
   fieldControl,
 } from "@/features/subscriptions/subscription-controls"
 import type { DomainState, DomainStore } from "@/state/domain-store"
-import { SettingsSectionHeading, settingsSections } from "./settings-sections"
+import { SettingsDisclosure, settingsSections } from "./settings-sections"
 
 const currencyNames = new Intl.DisplayNames("en", { type: "currency" })
 const weekStartLabels: Record<WeekStart, string> = {
   sunday: "Sunday",
   monday: "Monday",
 }
-const panelClass = "max-w-3xl [--card-spacing:var(--panel-spacing)]"
 
 type SettingsResult = Awaited<ReturnType<DomainState["updatePreferences"]>>
 type RunSettingsMutation = (
@@ -68,7 +66,12 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
   const baseSelect = useRef<HTMLSelectElement>(null)
   const [candidate, setCandidate] = useState<CurrencyCode | null>(null)
   const [confirmationError, setConfirmationError] = useState("")
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [currencyFeedback, setCurrencyFeedback] = useState<Feedback | null>(
+    null,
+  )
+  const [calendarFeedback, setCalendarFeedback] = useState<Feedback | null>(
+    null,
+  )
   const [pending, setPending] = useState(false)
   const pendingRef = useRef(false)
   const rateCount = Object.keys(exchangeRates).length
@@ -86,7 +89,7 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
   }
 
   async function changeBaseCurrency(currency: CurrencyCode) {
-    setFeedback(null)
+    setCurrencyFeedback(null)
     setConfirmationError("")
     const result = await runMutation(() =>
       store.getState().updatePreferences({ baseCurrency: currency }),
@@ -97,7 +100,7 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
       return
     }
     setCandidate(null)
-    setFeedback(
+    setCurrencyFeedback(
       getFeedback(
         result,
         `Default currency changed to ${currency}.`,
@@ -125,13 +128,13 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
   async function changeWeekStart(value: string) {
     const start = weekStartSchema.safeParse(value)
     if (!start.success || start.data === weekStart || pendingRef.current) return
-    setFeedback(null)
+    setCalendarFeedback(null)
     const result = await runMutation(() =>
       store.getState().updatePreferences({ weekStart: start.data }),
     )
     if (!result) return
     const day = weekStartLabels[start.data]
-    setFeedback(
+    setCalendarFeedback(
       getFeedback(
         result,
         `Calendar week starts on ${day}.`,
@@ -142,49 +145,31 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
 
   return (
     <>
-      <section aria-labelledby={settingsSections.currency.id}>
-        <Card className={panelClass}>
-          <CardHeader>
-            <SettingsSectionHeading id={settingsSections.currency.id}>
-              Currency and regional preferences
-            </SettingsSectionHeading>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                id={id + "-base"}
-                label="Default currency"
-                hint="Used for totals and cost comparisons."
-              >
-                <select
-                  id={id + "-base"}
-                  ref={baseSelect}
-                  className={fieldControl}
-                  aria-describedby={id + "-base-hint"}
-                  aria-disabled={pending}
-                  value={baseCurrency}
-                  onChange={(event) => requestBaseCurrency(event.target.value)}
-                >
-                  <CurrencyOptions />
-                </select>
-              </Field>
-              <Field id={id + "-week"} label="Calendar week starts on">
-                <select
-                  id={id + "-week"}
-                  className={fieldControl}
-                  aria-disabled={pending}
-                  value={weekStart}
-                  onChange={(event) => void changeWeekStart(event.target.value)}
-                >
-                  <option value="sunday">Sunday</option>
-                  <option value="monday">Monday</option>
-                </select>
-              </Field>
-            </div>
-            <SettingsFeedback feedback={feedback} />
-          </CardContent>
-        </Card>
-      </section>
+      <SettingsDisclosure
+        section={settingsSections.currency}
+        title="Currency and regional preferences"
+        icon={BriefcaseBusiness}
+        summary={`${baseCurrency} · ${currencyNames.of(baseCurrency)}`}
+      >
+        <Field
+          id={id + "-base"}
+          label="Default currency"
+          hint="Used for totals and cost comparisons."
+        >
+          <select
+            id={id + "-base"}
+            ref={baseSelect}
+            className={fieldControl}
+            aria-describedby={id + "-base-hint"}
+            aria-disabled={pending}
+            value={baseCurrency}
+            onChange={(event) => requestBaseCurrency(event.target.value)}
+          >
+            <CurrencyOptions />
+          </select>
+        </Field>
+        <SettingsFeedback feedback={currencyFeedback} />
+      </SettingsDisclosure>
       <ManualExchangeRates
         key={baseCurrency}
         settings={settings}
@@ -192,6 +177,25 @@ export function CurrencySettings({ store }: { store: DomainStore }) {
         pending={pending}
         runMutation={runMutation}
       />
+      <SettingsDisclosure
+        section={settingsSections.calendar}
+        icon={CalendarDays}
+        summary={`Week starts on ${weekStartLabels[weekStart]}`}
+      >
+        <Field id={id + "-week"} label="Calendar week starts on">
+          <select
+            id={id + "-week"}
+            className={fieldControl}
+            aria-disabled={pending}
+            value={weekStart}
+            onChange={(event) => void changeWeekStart(event.target.value)}
+          >
+            <option value="sunday">Sunday</option>
+            <option value="monday">Monday</option>
+          </select>
+        </Field>
+        <SettingsFeedback feedback={calendarFeedback} />
+      </SettingsDisclosure>
       {candidate && (
         <ConfirmationDialog
           title="Change default currency?"
@@ -253,6 +257,21 @@ function ManualExchangeRates({
     (currency) =>
       usedCurrencies.has(currency) || exchangeRates[currency] !== undefined,
   )
+  const enteredCurrencies = listedCurrencies.filter(
+    (currency) => exchangeRates[currency] !== undefined,
+  )
+  const missingCurrencies = listedCurrencies.filter(
+    (currency) =>
+      currency !== baseCurrency &&
+      usedCurrencies.get(currency) &&
+      exchangeRates[currency] === undefined,
+  )
+  const rateSummary = [
+    rateCoverage(enteredCurrencies, "entered"),
+    rateCoverage(missingCurrencies, "needed"),
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   function chooseSource(currency: CurrencyCode | "") {
     setSource(currency)
@@ -317,179 +336,175 @@ function ManualExchangeRates({
   }
 
   return (
-    <section aria-labelledby={settingsSections.exchangeRates.id}>
-      <Card className={panelClass}>
-        <CardHeader>
-          <SettingsSectionHeading id={settingsSections.exchangeRates.id}>
-            Manual exchange rates
-          </SettingsSectionHeading>
-          <CardDescription className="max-w-prose">
-            Enter how many{" "}
-            <strong className="font-semibold text-foreground">
-              {baseCurrency}
-            </strong>{" "}
-            equal one unit of another currency. Rates stay fixed until you
-            update them.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <form
-            noValidate
-            onSubmit={saveRate}
-            className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+    <SettingsDisclosure
+      section={settingsSections.exchangeRates}
+      title="Manual exchange rates"
+      icon={ChartNoAxesColumn}
+      summary={rateSummary || "No manual rates configured"}
+    >
+      <p className="max-w-prose text-small text-muted-foreground">
+        Enter how many{" "}
+        <strong className="font-semibold text-foreground">
+          {baseCurrency}
+        </strong>{" "}
+        equal one unit of another currency. Rates stay fixed until you update
+        them.
+      </p>
+      <form
+        noValidate
+        onSubmit={saveRate}
+        className="grid gap-3 @min-[52rem]/page:grid-cols-2"
+      >
+        <Field id={id + "-source"} label="Source currency" error={sourceError}>
+          <select
+            id={id + "-source"}
+            ref={sourceSelect}
+            className={fieldControl}
+            required
+            aria-invalid={Boolean(sourceError) || undefined}
+            aria-describedby={sourceError ? id + "-source-error" : undefined}
+            aria-disabled={pending}
+            value={source}
+            onChange={(event) => {
+              if (pending) return
+              const currency = currencyCodeSchema.safeParse(event.target.value)
+              chooseSource(currency.success ? currency.data : "")
+            }}
           >
-            <Field
-              id={id + "-source"}
-              label="Source currency"
-              error={sourceError}
-            >
-              <select
-                id={id + "-source"}
-                ref={sourceSelect}
-                className={fieldControl}
-                required
-                aria-invalid={Boolean(sourceError) || undefined}
-                aria-describedby={
-                  sourceError ? id + "-source-error" : undefined
-                }
-                aria-disabled={pending}
-                value={source}
-                onChange={(event) => {
-                  if (pending) return
-                  const currency = currencyCodeSchema.safeParse(
-                    event.target.value,
-                  )
-                  chooseSource(currency.success ? currency.data : "")
-                }}
-              >
-                <option value="">Choose a currency</option>
-                <CurrencyOptions exclude={baseCurrency} />
-              </select>
-            </Field>
-            <Field
-              id={id + "-rate"}
-              label="Exchange rate"
-              hint={
-                source
-                  ? `Value of 1 ${source} in ${baseCurrency}.`
-                  : `Enter a positive decimal in ${baseCurrency}.`
-              }
-              error={rateError}
-            >
-              <input
-                id={id + "-rate"}
-                ref={rateInput}
-                className={fieldControl + " tabular-nums"}
-                autoComplete="off"
-                required
-                readOnly={pending}
-                inputMode="decimal"
-                aria-invalid={Boolean(rateError) || undefined}
-                aria-describedby={
-                  id +
-                  "-rate-hint" +
-                  (rateError ? " " + id + "-rate-error" : "")
-                }
-                value={value}
-                onChange={(event) => {
-                  setDraft(event.target.value)
-                  setRateError(undefined)
-                  setFeedback(null)
-                }}
-              />
-            </Field>
-            <Button
-              type="submit"
-              aria-disabled={pending}
-              className="min-h-11 self-start sm:mt-6.5"
-            >
-              Save rate
-            </Button>
-          </form>
-          <SettingsFeedback feedback={feedback} />
-          <div className="border-t pt-4">
-            <h3 className="mb-2 font-semibold">Rate coverage</h3>
-            {listedCurrencies.length ? (
-              <ul className="divide-y">
-                {listedCurrencies.map((currency) => {
-                  const active = usedCurrencies.get(currency)
-                  const rate = exchangeRates[currency]
-                  const isBase = currency === baseCurrency
-                  return (
-                    <li
-                      key={currency}
-                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 last:pb-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium">{currency}</p>
-                        {active !== undefined && (
-                          <p className="text-xs text-muted-foreground">
-                            {active
-                              ? "Active subscriptions"
-                              : "Inactive subscriptions only"}
-                          </p>
-                        )}
-                        {isBase ? (
-                          <p className="text-sm text-muted-foreground">
-                            Default currency needs no rate
-                          </p>
-                        ) : rate !== undefined ? (
-                          <p className="text-sm tabular-nums [overflow-wrap:anywhere]">
-                            1 {currency} = {rate} {baseCurrency}
-                          </p>
-                        ) : active ? (
-                          <p className="text-sm text-warning">
-                            {currency} rate missing
-                          </p>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">
-                            No rate configured
-                          </p>
-                        )}
-                      </div>
-                      {!isBase && (
-                        <div className="flex flex-wrap gap-1">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            aria-label={`${rate === undefined ? "Add" : "Edit"} ${currency} rate`}
-                            aria-disabled={pending}
-                            onClick={() => {
-                              if (pending) return
-                              chooseSource(currency)
-                              rateInput.current?.focus()
-                            }}
-                          >
-                            {rate === undefined ? "Add" : "Edit"}
-                          </Button>
-                          {rate !== undefined && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="min-h-11 text-destructive"
-                              aria-label={`Remove ${currency} rate`}
-                              aria-disabled={pending}
-                              onClick={() => void removeRate(currency)}
-                            >
-                              Remove
-                            </Button>
-                          )}
-                        </div>
+            <option value="">Choose a currency</option>
+            <CurrencyOptions exclude={baseCurrency} />
+          </select>
+        </Field>
+        <Field
+          id={id + "-rate"}
+          label="Exchange rate"
+          hint={
+            source
+              ? `Value of 1 ${source} in ${baseCurrency}.`
+              : `Enter a positive decimal in ${baseCurrency}.`
+          }
+          error={rateError}
+        >
+          <input
+            id={id + "-rate"}
+            ref={rateInput}
+            className={fieldControl + " tabular-nums"}
+            autoComplete="off"
+            required
+            readOnly={pending}
+            inputMode="decimal"
+            aria-invalid={Boolean(rateError) || undefined}
+            aria-describedby={
+              id + "-rate-hint" + (rateError ? " " + id + "-rate-error" : "")
+            }
+            value={value}
+            onChange={(event) => {
+              setDraft(event.target.value)
+              setRateError(undefined)
+              setFeedback(null)
+            }}
+          />
+        </Field>
+        <Button
+          type="submit"
+          aria-disabled={pending}
+          className="min-h-11 justify-self-start"
+        >
+          Save rate
+        </Button>
+      </form>
+      <SettingsFeedback feedback={feedback} />
+      <div className="border-t pt-4">
+        <h3 className="mb-2 font-semibold">Rate coverage</h3>
+        {listedCurrencies.length ? (
+          <ul className="divide-y">
+            {listedCurrencies.map((currency) => {
+              const active = usedCurrencies.get(currency)
+              const rate = exchangeRates[currency]
+              const isBase = currency === baseCurrency
+              return (
+                <li
+                  key={currency}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium">{currency}</p>
+                    {active !== undefined && (
+                      <p className="text-xs text-muted-foreground">
+                        {active
+                          ? "Active subscriptions"
+                          : "Inactive subscriptions only"}
+                      </p>
+                    )}
+                    {isBase ? (
+                      <p className="text-sm text-muted-foreground">
+                        Default currency needs no rate
+                      </p>
+                    ) : rate !== undefined ? (
+                      <p className="text-sm tabular-nums [overflow-wrap:anywhere]">
+                        1 {currency} = {rate} {baseCurrency}
+                      </p>
+                    ) : active ? (
+                      <p className="text-sm text-warning">
+                        {currency} rate missing
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No rate configured
+                      </p>
+                    )}
+                  </div>
+                  {!isBase && (
+                    <div className="flex flex-wrap gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        aria-label={`${rate === undefined ? "Add" : "Edit"} ${currency} rate`}
+                        aria-disabled={pending}
+                        onClick={() => {
+                          if (pending) return
+                          chooseSource(currency)
+                          rateInput.current?.focus()
+                        }}
+                      >
+                        {rate === undefined ? "Add" : "Edit"}
+                      </Button>
+                      {rate !== undefined && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="min-h-11 text-destructive"
+                          aria-label={`Remove ${currency} rate`}
+                          aria-disabled={pending}
+                          onClick={() => void removeRate(currency)}
+                        >
+                          Remove
+                        </Button>
                       )}
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No manual rates configured. Add a rate when a subscription uses
-                a different currency.
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </section>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No manual rates configured. Add a rate when a subscription uses a
+            different currency.
+          </p>
+        )}
+      </div>
+    </SettingsDisclosure>
   )
+}
+
+function rateCoverage(
+  currencies: CurrencyCode[],
+  status: "entered" | "needed",
+) {
+  if (currencies.length === 0) return ""
+  return currencies.length > 2
+    ? `${currencies.length} rates ${status}`
+    : `${currencies.join(", ")} ${status}`
 }

@@ -16,7 +16,7 @@ export type ThemeMode = z.infer<typeof themeModeSchema>
 
 const themeKey = "subtrack:theme"
 const systemThemeQuery = "(prefers-color-scheme: dark)"
-const themeColors = { light: "#F9F8F6", dark: "#141715" }
+const themeColors = { light: "#F5F6F9", dark: "#1C232E" }
 
 type ThemeState = {
   mode: ThemeMode

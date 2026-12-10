@@ -117,3 +117,49 @@ On 2026-12-10 (Asia/Jakarta), GitHub Actions completed the `CI` workflow with a 
 - The smoke test recorded zero browser errors, failed HTTP responses, off-origin requests, or network writes. Physical iOS Safari and screen readers were outside this production smoke run. The Phase 09 browser matrix remains documented above.
 
 **Phase 10C decision: conditional go.** The remediation build passed the technical gate. At the close of Phase 10C the existing `v1.0.0` tag still pointed to the failed v0.1.0 baseline, and publication awaited owner approval. Phase 10D tracks the final commit, CI, production deployment, and publication date in the release record. [Main branch CI runs](https://github.com/Kaezaen/subtrack/actions/workflows/ci.yml?query=branch%3Amain) · [v1.0.0 release record](https://github.com/Kaezaen/subtrack/releases/tag/v1.0.0)
+
+## Phase 12 visual redesign
+
+The candidate is `1.1.0-dev.0` on `develop/v1.1.0`, compared with published `v1.0.0` at `3d0c5e91656100bbda3081fdec44d551e9c66469`. Verification on 2026-12-10 used Windows, Node.js 22.19.0, pnpm 11.11.0, Vite 8.4.1, and isolated Playwright contexts. The fixture uses 10 December 2026 in Asia/Jakarta for the approval screenshots and a separate deterministic leap-day dataset for the functional journey.
+
+### Regression and compatibility
+
+- The v1.0.0 baseline passed formatting, lint, type checking, build, diff checking, and 181 tests in 16 files. The first parallel run timed out in one Analytics integration case, which passed during the sequential baseline run. The redesigned suite passed 184 tests in 16 files, including the exact quota-failure recovery focus test in a separate run.
+- The browser journey exercised all five routes and refresh, theme persistence, create, edit, delete, lifecycle, combined filters, sort, billing preview, base-currency changes, manual rates, backup, import, recovery, reset, and reload. Its expected recurring totals were IDR 270,000.00 monthly and IDR 3,240,000.00 annually. The matching February 29 scheduled amounts across Overview, Analytics, and Calendar were IDR 372,000.00. Calendar also verified restoration of a January 31 billing anchor on March 31.
+- A separate 10-record v1 snapshot kept every subscription ID, amount, currency, billing anchor, category, and preference through route visits. JSON export and restore reproduced the original snapshot after reload. Changing the default currency preserved the subscription records. The schema remains at version 1 and the domain, state, and storage modules are unchanged.
+- QA-01 passed midnight rollover on Overview and Subscriptions in Asia/Jakarta and America/New_York across three engines. QA-02 passed chooser and export focus restoration after quota failure. QA-03 covers page-level reflow at 200% CSS root text size.
+
+### Remediation and evidence
+
+The review corrected overflow in long headings and action labels at 200% text, inaccessible footer actions following a long subscription detail heading, hidden focus on dialog headings, focus lost during responsive navigation changes, and stale feedback when cancelling a deferred backup review. The Analytics chart identifies partial start, missing-rate subtotals, unavailable amounts, and true zero independently. The form adjusts to changes in the visible viewport and keeps footer actions accessible in the simulated keyboard geometry check.
+
+The ignored `test-results/phase-12/` directory holds the visual gallery, baseline and candidate captures, and browser check results. It includes all five routes at 1440 × 1000 and 390 × 844 in each theme, filled Add and Edit examples, subscription details, first-use states, and errors. [Reference differences](DESIGN.md#reference-differences)
+
+### Browser, accessibility, and privacy
+
+| Engine                      | Standard layout cases | Cases at 200% root text |
+| --------------------------- | --------------------: | ----------------------: |
+| Edge Chromium 158.0.4370.61 |                    70 |                      20 |
+| Firefox 144.0.2             |                    70 |                      20 |
+| Playwright WebKit 26.0      |                    70 |                      20 |
+
+The standard matrix covers 320, 375, 390, 768, 1024, 1440, and 1920 px. The text-size matrix covers 320 and 1280 px. Both use all five routes in light and dark modes. The matrices passed with zero page-level horizontal overflow, browser errors, failed requests, or off-origin requests. At 390 × 844 in Edge, the first payment was visible at y=505, the calendar grid started at y=182, and chart content started at y=247. The mobile navigation began at y=779.
+
+Keyboard and pointer checks covered the five destinations, route and dialog focus, Escape, hidden tabs during a dialog, reduced motion, and responsive focus restoration. The preference of the installed WebKit port skips links on Tab. Its skip link was focused programmatically and activated with Enter. All 28 sampled token pairs met their text or non-text targets. The checks used browser emulation, with no physical iOS Safari, native keyboard, safe-area hardware, assistive technology session, or formal WCAG certification.
+
+### Build and artifact sizes
+
+| Asset                 | v1.0.0 bytes | Candidate bytes |
+| --------------------- | -----------: | --------------: |
+| Main JavaScript       |      489,090 |         493,669 |
+| Lazy chart JavaScript |      441,705 |         419,883 |
+| CSS                   |       65,074 |          69,045 |
+| Latin font            |       29,400 |          48,368 |
+
+The larger local font is the Inter variable subset. The main bundle and CSS grow slightly. The chart bundle is smaller and stays lazy. The Overview category strip uses CSS so that visiting Overview with populated data leaves the chart bundle unloaded.
+
+The median first contentful paint over three fresh Edge contexts per route fixture was 484 → 228 ms on Overview with 10 subscriptions, 468 → 232 ms on Analytics with 10, 520 → 316 ms on Subscriptions with 100, and 1,400 → 600 ms on Subscriptions with 500. The 500-record list also passed search. These are local preview measurements, with normal run-to-run variability.
+
+The final local gate runs `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `git diff --check`. The lockfile was separately verified with `pnpm install --frozen-lockfile --offline --lockfile-only`.
+
+**Phase 12 decision.** The development build is ready for owner visual review. Phase 13 requires explicit approval and the confirmed storage contract in the roadmap.

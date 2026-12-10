@@ -1,11 +1,10 @@
 import { cn } from "cn"
-import { CalendarClock, CalendarDays, Layers } from "lucide-react"
-import { useMemo, useRef, useState } from "react"
+import { CalendarClock } from "lucide-react"
+import { useId, useMemo, useRef, useState } from "react"
 import { Link } from "react-router"
 import { useStore } from "zustand"
 import { navigation } from "@/app/navigation"
 import { EmptyState } from "@/components/empty-state"
-import { MetricCard } from "@/components/metric-card"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import type { BillingOccurrence } from "@/domain/billing"
@@ -17,15 +16,19 @@ import {
   defaultWeekStart,
   type Subscription,
 } from "@/domain/schemas"
-import { getUpcomingSpending, totalScheduledPayments } from "@/domain/spending"
 import {
-  ConversionNotice,
-  formatTotal,
+  getUpcomingSpending,
+  type SpendingTotal,
+  totalScheduledPayments,
+} from "@/domain/spending"
+import {
+  formatUnconvertedAmounts,
   SpendingDataUnavailable,
   SpendingPanel,
   TotalCell,
 } from "@/features/spending/spending-ui"
 import { useBillingDay } from "@/features/spending/use-billing-day"
+import { settingsSections } from "@/features/settings/settings-sections"
 import { SubscriptionDetails } from "@/features/subscriptions/subscription-details"
 import { ServiceIcon } from "@/features/subscriptions/subscription-list"
 import {
@@ -53,6 +56,8 @@ function OccurrenceList({
   onOpen: (id: string, trigger: HTMLElement) => void
   wide?: boolean
 }) {
+  const rowId = useId()
+
   return (
     <ul
       className={cn(
@@ -65,6 +70,7 @@ function OccurrenceList({
         if (!record) return null
         const category = categories.get(record.categoryId)
         const { amountMinor, currency, date } = occurrence
+        const occurrenceId = `${rowId}-${record.id}-${date}`
         const { price, currencyLabel } = formatPriceParts(amountMinor, currency)
         const converted =
           currency === settings.baseCurrency
@@ -73,54 +79,83 @@ function OccurrenceList({
         return (
           <li
             key={record.id + date}
-            className={cn(
-              "grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] items-start gap-2 py-2.5 text-small",
-              wide && "sm:border-t",
-            )}
+            className={cn("min-w-0", wide && "sm:border-t")}
           >
-            <div className="flex min-w-0 items-start gap-2">
-              <ServiceIcon record={record} category={category} />
-              <button
-                type="button"
-                className="group block min-h-11 min-w-0 rounded py-0.5 text-left [overflow-wrap:anywhere]"
-                aria-label={"View " + record.name + " details"}
-                onClick={(event) => onOpen(record.id, event.currentTarget)}
+            <button
+              type="button"
+              className="group grid min-h-[3.375rem] w-full min-w-0 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-center gap-2 rounded-md px-0.5 py-2 text-left text-small [overflow-wrap:anywhere] hover:bg-accent/40"
+              aria-label={"View " + record.name + " details"}
+              aria-describedby={`${occurrenceId}-schedule ${occurrenceId}-price`}
+              onClick={(event) => onOpen(record.id, event.currentTarget)}
+            >
+              <span className="flex min-w-0 items-center gap-2 [&>span:first-child]:size-9">
+                <ServiceIcon record={record} category={category} />
+                <span className="min-w-0">
+                  <span className="block font-semibold group-hover:underline">
+                    {record.name}
+                  </span>
+                  <span
+                    id={`${occurrenceId}-schedule`}
+                    className="block text-caption text-muted-foreground"
+                  >
+                    {category?.name && `${category.name} · `}
+                    {frequencyLabels[record.billingFrequency]}
+                    {wide && (
+                      <time dateTime={date} className="block">
+                        {formatBillingDate(date)}
+                      </time>
+                    )}
+                  </span>
+                </span>
+              </span>
+              <span
+                id={`${occurrenceId}-price`}
+                className="min-w-0 text-right tabular-nums"
               >
-                <span className="block font-semibold group-hover:underline">
-                  {record.name}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {category?.name} · {frequencyLabels[record.billingFrequency]}
-                </span>
-                <time
-                  dateTime={date}
-                  className="block text-xs text-muted-foreground"
-                >
-                  {formatBillingDate(date)}
-                </time>
-              </button>
-            </div>
-            <div className="min-w-0 pt-0.5 text-right tabular-nums [overflow-wrap:anywhere]">
-              <p className="font-medium">{price}</p>
-              {currencyLabel && (
-                <p className="text-xs text-muted-foreground">{currencyLabel}</p>
-              )}
-              {converted?.status === "converted" && (
-                <p className="text-xs text-muted-foreground">
-                  ≈{" "}
-                  {formatMinorUnits(converted.amountMinor, converted.currency)}
-                </p>
-              )}
-              {converted?.status === "missing-rate" && (
-                <p className="text-xs text-muted-foreground">
-                  Rate unavailable
-                </p>
-              )}
-            </div>
+                <strong className="block font-semibold">{price}</strong>
+                {currencyLabel && (
+                  <span className="block text-caption text-muted-foreground">
+                    {currencyLabel}
+                  </span>
+                )}
+                {converted?.status === "converted" && (
+                  <span className="block text-caption text-muted-foreground">
+                    ≈{" "}
+                    {formatMinorUnits(
+                      converted.amountMinor,
+                      converted.currency,
+                    )}
+                  </span>
+                )}
+                {converted?.status === "missing-rate" && (
+                  <span className="block text-caption text-muted-foreground">
+                    Rate unavailable
+                  </span>
+                )}
+              </span>
+            </button>
           </li>
         )
       })}
     </ul>
+  )
+}
+
+function AwaitingConversion({ total }: { total: SpendingTotal }) {
+  if (total.complete) return null
+
+  return (
+    <span className="tabular-nums [overflow-wrap:anywhere]">
+      {formatUnconvertedAmounts(total)} awaiting conversion
+    </span>
+  )
+}
+
+function ManageSubscriptionsLink() {
+  return (
+    <Button asChild variant="outline" className="min-h-11">
+      <Link to={navigation.subscriptions.path}>Manage subscriptions</Link>
+    </Button>
   )
 }
 
@@ -144,6 +179,7 @@ export function CalendarPage({
   const focused = focusedDate ?? selected
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const detailsTrigger = useRef<HTMLElement | null>(null)
+  const monthSummaryId = useId()
   const weekStart = settings.weekStart ?? defaultWeekStart
   const monthKey = focused.slice(0, 7)
   const month = useMemo(
@@ -179,10 +215,6 @@ export function CalendarPage({
     () => new Map(categories.map((category) => [category.id, category])),
     [categories],
   )
-  const recordNames = useMemo(
-    () => new Map(subscriptions.map(({ id, name }) => [id, name])),
-    [subscriptions],
-  )
   const displayedSelection =
     selected >= month.start && selected <= month.end ? selected : focused
   const daily = eventMap.get(displayedSelection) ?? []
@@ -203,54 +235,13 @@ export function CalendarPage({
     <>
       <PageHeader
         title={navigation.calendar.title}
-        description="See when your active subscriptions are scheduled to bill."
-        actions={
-          <Button asChild variant="outline" className="min-h-11">
-            <Link to={navigation.subscriptions.path}>Manage subscriptions</Link>
-          </Button>
-        }
+        actions={unavailable && <ManageSubscriptionsLink />}
       />
       {unavailable ? (
         <SpendingDataUnavailable />
       ) : (
         <>
-          <section aria-label="Monthly scheduled spending">
-            <dl className="grid divide-y rounded-lg border bg-card text-card-foreground sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              <MetricCard
-                icon={CalendarDays}
-                label="Monthly scheduled spending"
-                value={formatTotal(monthTotal)}
-                description={
-                  monthTotal.complete
-                    ? "For the displayed calendar month"
-                    : monthTotal.amountMinor === null
-                      ? "Exchange rates unavailable"
-                      : "Partial total in " + settings.baseCurrency
-                }
-              />
-              <MetricCard
-                icon={Layers}
-                label="Scheduled payments"
-                value={String(payments.length)}
-                description={
-                  new Set(payments.map(({ subscriptionId }) => subscriptionId))
-                    .size + " unique subscriptions"
-                }
-              />
-            </dl>
-            <ConversionNotice
-              total={monthTotal}
-              title="Monthly amounts awaiting conversion"
-              showRateLink
-            />
-            {month.start.slice(0, 7) < today.slice(0, 7) && (
-              <p className="mt-2 text-small text-muted-foreground">
-                Past schedules are reconstructed from your current subscription
-                records and statuses.
-              </p>
-            )}
-          </section>
-          <div className="grid min-w-0 items-start gap-(--panel-gap) xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+          <div className="grid min-w-0 items-start gap-4 @min-[40rem]/page:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] @min-[40rem]/page:gap-5 @min-[60rem]/page:gap-7">
             <CalendarGrid
               month={month}
               today={today}
@@ -258,50 +249,107 @@ export function CalendarPage({
               selected={selected}
               focused={focused}
               occurrences={eventMap}
-              recordNames={recordNames}
               onSelect={selectDate}
               onMoveFocus={(day) => {
                 if (day.slice(0, 7) === monthKey) setFocusedDate(day)
                 else selectDate(day)
               }}
             />
-            <SpendingPanel
-              title="Selected date"
-              description={calendarDayLabel(displayedSelection)}
-            >
-              {daily.length > 0 ? (
-                <>
-                  <div className="flex flex-wrap justify-between gap-1 border-b pb-2 text-small">
-                    <span>Scheduled total</span>
-                    <span className="font-medium">
-                      <TotalCell total={dailyTotal} />
-                    </span>
+            <div className="grid min-w-0 gap-4 @min-[40rem]/page:gap-5">
+              <section aria-label="Selected date" className="min-w-0">
+                <div aria-live="polite" aria-atomic="true">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <h2 className="text-section-title font-semibold tracking-[-0.025em] [overflow-wrap:anywhere]">
+                      {calendarDayLabel(
+                        displayedSelection,
+                        displayedSelection.slice(0, 4) !== today.slice(0, 4),
+                      )}
+                    </h2>
+                    {displayedSelection === today && (
+                      <span className="text-caption font-semibold text-accent-foreground">
+                        Today
+                      </span>
+                    )}
                   </div>
-                  <OccurrenceList
-                    occurrences={daily}
-                    records={records}
-                    categories={categoryById}
-                    settings={settings}
-                    onOpen={openDetails}
-                  />
-                  <ConversionNotice
-                    total={dailyTotal}
-                    title="Daily amounts awaiting conversion"
-                  />
-                </>
-              ) : (
-                <EmptyState
-                  icon={CalendarDays}
-                  headingLevel={3}
-                  title="No scheduled payments"
-                  description="Select another day to see its schedule."
-                />
-              )}
-            </SpendingPanel>
+                  {daily.length > 0 ? (
+                    <p className="mt-0.5 text-small text-muted-foreground">
+                      {daily.length} scheduled ·{" "}
+                      <strong className="font-semibold">
+                        <TotalCell total={dailyTotal} />
+                      </strong>
+                    </p>
+                  ) : (
+                    <h3 className="mt-1 text-small font-normal text-muted-foreground">
+                      No scheduled payments
+                    </h3>
+                  )}
+                </div>
+                {daily.length > 0 && (
+                  <div className="mt-2">
+                    <OccurrenceList
+                      occurrences={daily}
+                      records={records}
+                      categories={categoryById}
+                      settings={settings}
+                      onOpen={openDetails}
+                    />
+                    {!dailyTotal.complete && (
+                      <p className="mt-1 text-small text-muted-foreground">
+                        <AwaitingConversion total={dailyTotal} />
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+              <section
+                aria-labelledby={monthSummaryId}
+                className="min-w-0 border-t pt-3"
+              >
+                <h2
+                  id={monthSummaryId}
+                  className="text-small font-semibold text-muted-foreground"
+                >
+                  Scheduled this month
+                </h2>
+                <p className="mt-0.5 text-2xl leading-tight font-semibold tracking-[-0.03em]">
+                  <TotalCell total={monthTotal} />
+                </p>
+                <p className="mt-1 text-caption text-muted-foreground [overflow-wrap:anywhere]">
+                  {payments.length} scheduled{" "}
+                  {payments.length === 1 ? "payment" : "payments"}
+                  {!monthTotal.complete && (
+                    <>
+                      {" "}
+                      · <AwaitingConversion total={monthTotal} />
+                    </>
+                  )}
+                </p>
+                {!monthTotal.complete && (
+                  <Button
+                    asChild
+                    variant="link"
+                    className="min-h-11 px-0 underline"
+                  >
+                    <Link
+                      to={`${navigation.settings.path}#${settingsSections.exchangeRates.id}`}
+                    >
+                      Manage exchange rates
+                    </Link>
+                  </Button>
+                )}
+                {monthKey < today.slice(0, 7) && (
+                  <p className="mt-1 text-caption text-muted-foreground">
+                    Past schedules are reconstructed from your current
+                    subscription records and statuses.
+                  </p>
+                )}
+              </section>
+            </div>
           </div>
           <SpendingPanel
             title="Upcoming payments"
             description="Next 30 days, including today."
+            controls={<ManageSubscriptionsLink />}
           >
             {upcoming.occurrences.length > 0 ? (
               <>

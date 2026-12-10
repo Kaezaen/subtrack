@@ -56,7 +56,7 @@ describe("spending pages follow the shared subscription store", () => {
       screen.getByRole("heading", { name: "Spending data unavailable" }),
     ).toBeVisible()
     expect(
-      screen.queryByRole("heading", { name: "Spending snapshot" }),
+      screen.queryByRole("heading", { name: "Monthly estimate" }),
     ).not.toBeInTheDocument()
     await act(() => router.navigate("/analytics"))
     expect(
@@ -73,15 +73,19 @@ describe("spending pages follow the shared subscription store", () => {
     await act(async () => {
       await store.getState().addSubscription(price)
     })
-    const snapshot = screen.getByRole("region", { name: "Spending snapshot" })
+    const snapshot = screen.getByRole("region", { name: "Monthly estimate" })
     const upcoming = screen.getByRole("region", { name: "Upcoming payments" })
     expect(within(snapshot).getByText("IDR 1,300.00")).toBeVisible()
     expect(within(snapshot).getByText("IDR 15,600.00")).toBeVisible()
-    expect(within(snapshot).getByText("IDR 300.00")).toBeVisible()
-    expect(within(upcoming).getByText("Due today")).toBeVisible()
+    expect(within(snapshot).queryByText("IDR 300.00")).not.toBeInTheDocument()
+    expect(within(upcoming).getByText("1 scheduled payment")).toBeVisible()
+    const todayGroup = within(upcoming).getByRole("group", { name: /Today/ })
+    expect(within(todayGroup).getByText("Studio Weekly")).toBeVisible()
     fireEvent.click(within(upcoming).getByRole("radio", { name: "30 days" }))
     expect(within(upcoming).getByText("5 scheduled payments")).toBeVisible()
-    expect(within(upcoming).getByText("in 7 days")).toBeVisible()
+    expect(
+      within(upcoming).getByRole("group", { name: /in 7 days/ }),
+    ).toBeVisible()
     await act(async () => {
       await store.getState().updateSubscription(firstId, { amountMinor: 60000 })
     })
@@ -118,6 +122,12 @@ describe("spending pages follow the shared subscription store", () => {
     const ranking = screen.getByRole("region", {
       name: "Most expensive subscriptions",
     })
+    const projection = screen.getByRole("region", {
+      name: "Scheduled spending",
+    })
+    expect(
+      within(projection).getByText(/Missing exchange rates for USD payments/),
+    ).toBeVisible()
     expect(within(ranking).getByText("USD rate unavailable")).toBeVisible()
     expect(within(ranking).getByText("$5.00")).toBeVisible()
     expect(
@@ -126,6 +136,7 @@ describe("spending pages follow the shared subscription store", () => {
     await act(async () => {
       await store.getState().setExchangeRate("USD", "15000")
     })
+    fireEvent.click(within(ranking).getByText("View ranking details"))
     const table = within(ranking).getByRole("table", {
       name: "Active subscriptions ranked by monthly cost",
     })
@@ -135,11 +146,12 @@ describe("spending pages follow the shared subscription store", () => {
     expect(
       within(ranking).queryByText("USD rate unavailable"),
     ).not.toBeInTheDocument()
-    const projection = screen.getByRole("region", {
-      name: "Scheduled spending projection",
-    })
+    expect(
+      within(projection).queryByText(/Missing exchange rates for USD payments/),
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByRole("region")[0]).toBe(projection)
     fireEvent.click(within(projection).getByRole("radio", { name: "3 months" }))
-    fireEvent.click(within(projection).getByText("View projection data"))
+    fireEvent.click(within(projection).getByText("View data table"))
     expect(
       within(projection).getByRole("table", {
         name: "Scheduled monthly spending",
