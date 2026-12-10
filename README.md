@@ -1,78 +1,106 @@
-# Subtrack
+# <img src="public/favicon.svg" width="32" height="32" alt="" /> Subtrack
 
 **Know what you pay. Control what you spend.**
 
-Subtrack is a privacy-first subscription manager for tracking recurring expenses, seeing upcoming bills, and understanding spending. It is a personal portfolio project designed for everyday use by students, developers, freelancers, and others who manage digital subscriptions.
+Subtrack is a browser-based subscription manager for tracking recurring costs, seeing what bills next, and planning future spending. It keeps subscription records in the current browser profile and gives you control of backups through JSON export and restore.
 
-## Development status
+## Live demo
 
-All five core MVP routes passed the Phase 09 release-candidate checks. See the [QA report](docs/QA.md) for the release decision, test results, and verification limits.
+[Open the production demo](https://subtrack-blue-theta.vercel.app/). The current deployment serves Subtrack 0.1.0. The v1.0.0 release is pending successful CI and verification of its production deployment. [Production verification](docs/QA.md#phase-10b-production-verification)
 
-The app includes a responsive shell with light, dark, and system themes, appearance settings, and subscription management at `/subscriptions`.
+## Screenshots
 
-Overview shows recurring monthly and annual estimates, active subscriptions, and scheduled payments for the next 7 or 30 days. Analytics includes 3-, 6-, and 12-month scheduled projections, category and frequency breakdowns, normalized expense rankings, and insights from the current records. The projection starts today and marks a shortened first month. Reports preserve original values and flag totals affected by missing exchange rates.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/overview-desktop-dark.webp" />
+  <img src="docs/assets/overview-desktop-light.webp" alt="Subtrack Overview with recurring spending, upcoming payments, and a category breakdown" />
+</picture>
 
-Add, view, edit, and delete subscriptions. Search by name, category, or payment method, combine filters, and sort by name, next billing date, recency, or normalized monthly cost. Active subscriptions contribute to estimates and future billing dates. Pause, cancel, or reactivate records directly in Subtrack.
+[Overview in dark mode](docs/assets/overview-desktop-dark.webp) · [Overview on mobile](docs/assets/overview-mobile.webp)
 
-The form uses currency-specific precision and displays monthly and annual estimates in the subscription's currency. Billing dates and estimates are derived from the saved schedule. A storage notice identifies changes that are available for the current session only.
+| Manage                                                          | Review spending                                                   | Plan and configure                                    |
+| --------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
+| [Subscriptions](docs/assets/subscriptions-desktop.webp)         | [Analytics](docs/assets/analytics-desktop.webp)                   | [Billing calendar](docs/assets/calendar-desktop.webp) |
+| [Add a subscription](docs/assets/add-subscription-desktop.webp) | [Overview in light mode](docs/assets/overview-desktop-light.webp) | [Settings](docs/assets/settings-desktop.webp)         |
 
-Calendar shows a monthly billing schedule, daily payment details, and a 30-day upcoming agenda. Settings controls appearance, the first day of the calendar week, the base currency, and manual exchange rates. It also provides backup, restore, storage recovery, and reset controls.
+Screenshots show the production build with synthetic subscriptions in an isolated browser context.
 
-Backups are versioned, unencrypted JSON files. Restore accepts up to 40 MiB of validated JSON and replaces domain data after confirmation. Theme and sidebar preferences are stored separately and survive a restore or reset.
+## Features
 
-## Technology and architecture
+| Page              | What you can do                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**      | Review monthly and annual estimates, active subscriptions, spending by category, and payments due in the next 7 or 30 days.                                |
+| **Subscriptions** | Add, edit, pause, cancel, reactivate, and delete local records. Search and combine filters, sort by date or cost, and preview the next bill before saving. |
+| **Calendar**      | Browse billing dates by month, inspect multiple payments on one day, and view the upcoming agenda.                                                         |
+| **Analytics**     | Explore 3-, 6-, or 12-month scheduled projections, compare categories and billing frequencies, and rank active costs.                                      |
+| **Settings**      | Set the base currency, enter exchange rates manually, choose the calendar week start and theme, export or restore backups, and manage local data.          |
 
-Runtime foundation: React, React Router, Vite, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, Recharts, and self-hosted Geist Variable. Tooling: pnpm, ESLint, Prettier, Vitest, React Testing Library, jest-dom, and jsdom.
+Weekly, monthly, quarterly, and yearly schedules keep their original billing day where possible, including month-end and leap-year cases. Reports distinguish recurring estimates from scheduled payments and mark totals affected by missing rates. Providers handle actual billing and subscription changes.
 
-The client-side SPA is organized by feature. Zod Mini validates appearance preferences and domain data. Zustand owns the domain snapshot in browser `localStorage`, and date-fns supports calendar arithmetic. Billing and spending are calculated by pure functions. Read the [architecture](docs/ARCHITECTURE.md) for persistence, supported currencies, and recovery behavior.
+## Stack and architecture
 
-## Getting started
+The static single-page app uses React, React Router, Vite, and TypeScript. Tailwind CSS, shadcn/ui, Radix UI, Lucide, Recharts, and self-hosted Geist make up the interface. Zustand manages the local snapshot, Zod Mini validates records and backups, and date-fns supports calendar arithmetic. Billing and currency calculations use pure domain functions.
 
-Use Node.js 22.19.0 or a newer 22.x release, and pnpm 11.11.0. CI uses Node.js 22.19.0.
+| Directory                                                 | Responsibility                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------- |
+| <code>src/app/</code>                                     | Routes, navigation, and appearance                         |
+| <code>src/features/</code>                                | Overview, subscriptions, calendar, analytics, and settings |
+| <code>src/domain/</code>                                  | Schemas, billing, money, and spending calculations         |
+| <code>src/state/</code> and <code>src/storage/</code>     | Domain state, validation, and browser persistence          |
+| <code>src/components/</code> and <code>src/styles/</code> | Shared interface components and design tokens              |
+| <code>tests/</code> and <code>.github/workflows/</code>   | Tests and CI                                               |
+| <code>docs/</code> and <code>public/</code>               | Project documentation and static app assets                |
+
+## Local development
+
+Use Node.js 22.19.0 or a newer supported 22.x release, and pnpm 11.11.0. The package manifest pins pnpm for Corepack.
 
 ```sh
-pnpm install
+git clone https://github.com/Kaezaen/subtrack.git
+cd subtrack
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) or the address Vite prints if the default port is occupied.
+Open [http://localhost:5173](http://localhost:5173), or use the address printed by Vite.
 
-| Command             | Purpose                            |
-| ------------------- | ---------------------------------- |
-| `pnpm dev`          | Start the development server       |
-| `pnpm format`       | Format supported project files     |
-| `pnpm format:check` | Check formatting                   |
-| `pnpm lint`         | Run ESLint                         |
-| `pnpm typecheck`    | Check TypeScript without emitting  |
-| `pnpm test`         | Run application tests once         |
-| `pnpm test:watch`   | Run Vitest in watch mode           |
-| `pnpm build`        | Check types and build into `dist/` |
-| `pnpm preview`      | Serve the production build locally |
+| Command                                                   | Purpose                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------- |
+| <code>pnpm dev</code>                                     | Start the development server                               |
+| <code>pnpm format</code> / <code>pnpm format:check</code> | Format files or check formatting                           |
+| <code>pnpm lint</code>                                    | Run ESLint                                                 |
+| <code>pnpm typecheck</code>                               | Check TypeScript                                           |
+| <code>pnpm test</code> / <code>pnpm test:watch</code>     | Run tests once or in watch mode                            |
+| <code>pnpm build</code>                                   | Check types and build static files into <code>dist/</code> |
+| <code>pnpm preview</code>                                 | Serve the production build locally                         |
 
-## Project structure
+## Testing
 
-```text
-.github/workflows/  GitHub Actions verification
-docs/               Requirements, architecture, design direction, and roadmap
-public/             Static assets
-src/app/            Application shell, routes, and appearance controls
-src/components/     Shared brand and layout components
-src/components/ui/  Shared shadcn/ui primitives
-src/domain/         Schemas, billing, money, and spending
-src/features/       Overview, Analytics, Subscriptions, Calendar, and Settings
-src/lib/            Shared utility code
-src/state/          Zustand store and selectors
-src/storage/        Versioned browser persistence
-src/styles/         Tailwind CSS, typography, and semantic tokens
-tests/              Application and domain tests
-```
+Vitest and React Testing Library cover billing recurrence, exact money, persistence and recovery, and user workflows. GitHub Actions installs from the frozen lockfile and runs formatting, lint, type checks, tests, and build. The Phase 09 [QA report](docs/QA.md) records local and cross-browser evidence, the release decision, and verification limits.
 
-## Privacy limitations
+## Privacy and storage
 
-Subscription data is stored unencrypted in the current browser profile and site origin. Clearing site data can remove it, and separate browsers and devices hold separate copies. Use payment method labels such as `Personal Visa` and keep financial credentials out of the application.
+- Subscription data and JSON backups are unencrypted. Keep backups private and use labels such as “Personal card” for payment methods.
+- Storage is scoped to the browser profile and site origin. Clearing site data can remove saved records. Use a backup to move data between profiles or devices.
+- Import accepts versioned UTF-8 JSON up to **40 MiB**. Preview validates the file, and confirmation replaces the domain dataset. Theme and sidebar preferences are stored separately.
+- The application uses manual exchange rates and local assets. Hosting providers may maintain request logs.
+- Where Web Locks are unavailable, simultaneous writes between tabs use best-effort conflict protection.
 
-Status changes and deletion affect the local record. Use the service provider to manage actual billing. Subscription icons are local. The app opens an optional service website only when you select its external link.
+## Deployment
+
+Build and preview the static site with <code>pnpm build</code> and <code>pnpm preview</code>. For an approved Vercel release, import this repository, select Node.js 22.x and the Vite preset, and set <code>main</code> as the production branch. The repository configuration uses Corepack with the pinned pnpm release for frozen-lockfile installation and <code>pnpm build</code>, serves <code>dist/</code>, and rewrites SPA routes to <code>index.html</code>. The app requires zero secret environment variables or backend functions.
+
+Confirm the hosted site serves all five routes directly and on refresh. Check local assets, response headers, and the actual URL before publishing the demo link or release notes. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+## Documentation
+
+- [Product requirements](docs/PRD.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Design system](docs/DESIGN.md)
+- [Quality assurance](docs/QA.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Changelog](CHANGELOG.md)
+- [Draft v1.0.0 release notes](docs/RELEASE-NOTES-v1.0.0.md)
 
 ## License
 
-The application uses the [MIT License](LICENSE). Geist is distributed under the [SIL Open Font License 1.1](public/licenses/geist-OFL.txt).
+Subtrack is licensed under the [MIT License](LICENSE). Geist is distributed under the [SIL Open Font License 1.1](public/licenses/geist-OFL.txt).

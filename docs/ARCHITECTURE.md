@@ -2,7 +2,9 @@
 
 ## Client-side application
 
-Subtrack is a React and Vite SPA built with strict TypeScript. React Router uses browser history for five pages and an application-level not-found route. Vercel serves the static build with a rewrite to `index.html` for nested routes. Its install and build commands use Corepack to select the pnpm release pinned in `package.json`.
+Subtrack is a React and Vite SPA built with strict TypeScript. React Router uses browser history for five pages and an application-level not-found route. The Vercel configuration serves the static `dist/` build with a rewrite to `index.html` for nested routes. Its install and build commands use Corepack to select the pnpm release pinned in `package.json`.
+
+The sidebar and Settings read the application version from `package.json`. Vite reads the same value for the `application-version` HTML metadata. The application version and the persisted data schema version evolve independently.
 
 Tailwind CSS v4 uses the Vite integration. shadcn/ui supplies local Radix-based primitives with CSS variables, and Lucide React supplies icons. Vitest, jsdom, and React Testing Library cover domain and application behavior.
 

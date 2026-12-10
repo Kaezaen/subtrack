@@ -356,6 +356,9 @@ describe("Settings backup and restore", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /restored in this tab only/i,
     )
+    await waitFor(() =>
+      expect(screen.getByLabelText("Choose backup")).toHaveFocus(),
+    )
     expect(storage.getItem(domainStorageKey)).toBe(initial)
     await act(async () => {
       await store.getState().updatePreferences({ weekStart: "monday" })

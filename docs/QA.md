@@ -15,7 +15,7 @@ Subtrack 0.1.0, Phase 09, verified on 2026-12-09. The local candidate starts fro
 | `pnpm build`        | Passed, no build warnings                          | Passed, no build warnings |
 | `git diff --check`  | Clean                                              | Clean                     |
 
-The Analytics test passed in isolation and in the final suite with its original assertions and timeout. The workflow's most recent remote CI run passed all five checks for `951d07a`. Its Ubuntu job used Node.js 22.19.0, the pinned pnpm version, a frozen lockfile, read-only repository contents permission, and checkout without persisted credentials. The local candidate was verified separately. [GitHub Actions run](https://github.com/Kaezaen/subtrack/actions/runs/48268679483)
+The Analytics test passed in isolation and in the final suite with its original assertions and timeout. At Phase 09, remote CI passed all five checks for `951d07a`. Its Ubuntu job used Node.js 22.19.0, the pinned pnpm version, a frozen lockfile, read-only repository contents permission, and checkout without persisted credentials. The local candidate was verified separately. [Phase 09 GitHub Actions run](https://github.com/Kaezaen/subtrack/actions/runs/48268679483)
 
 ## Functional and financial results
 
@@ -68,8 +68,41 @@ All 15 final route and dataset combinations rendered successfully. The chart mod
 | CSS                   |       62.83 |    64.53 |            12.03 |         12.32 |
 | Geist Latin WOFF2     |       29.40 |    29.40 |                — |             — |
 
-The Vite build emitted static `dist/` assets with a local font and SVG favicon. Corepack resolved pnpm 11.11.0. The preview served direct route entry and refresh, document titles, app metadata, favicon, and bundled assets. The Vercel configuration uses the Vite preset and SPA rewrite, with `dist/` as the framework default. There are no repository backend functions or required secret variables. The repository defines no custom CSP. Hosted headers and the actual deployment remain unverified. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Static configuration](https://vercel.com/docs/project-configuration/vercel-json)
+The Vite build emitted static `dist/` assets with a local font and SVG favicon. Corepack resolved pnpm 11.11.0. The preview served direct route entry and refresh, document titles, app metadata, favicon, and bundled assets. In Phase 09, the Vercel configuration used the Vite preset and SPA rewrite, with `dist/` as the framework default. There are no repository backend functions or required secret variables. The repository defines no custom CSP. Hosted headers and deployment were outside Phase 09 verification. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Static configuration](https://vercel.com/docs/project-configuration/vercel-json)
 
 ## Release decision
 
 **GO.** The candidate passed the local release gate, including the financial, persistence, browser, and build checks. The three confirmed functional or accessibility findings are resolved. The remote CI result applies to the earlier commit. Phase 10 needs owner approval and verification of the eventual release commit and hosted environment. Local JSON measurements, browser screenshots, and verification scripts are under the ignored `test-results/phase-09/` directory.
+
+## Phase 10A follow-up
+
+Remote CI on `6fd226a` failed the backup recovery test at the final focus assertion. The test started Retry saving while focus restoration from the preceding restore dialog was still pending. The release preparation waits for the file chooser to regain focus before exercising retry and retains the assertion that retry returns focus to Export backup. Remote CI for the eventual v1.0.0 commit is pending. [Phase 10A baseline GitHub Actions run](https://github.com/Kaezaen/subtrack/actions/runs/48332327651)
+
+The v1.0.0 candidate passed the local format, lint, type, test, and build checks, with 181 tests passing in 16 files. The production preview rendered and refreshed all five routes with version 1.0.0. The Vercel configuration now declares `dist/` explicitly, and `main` is the intended production branch.
+
+Phase 10A verified assets in the local production preview. Hosted checks were pending at that stage. A future Content Security Policy needs to account for the inline theme bootstrap and chart styles and be exercised on the deployed site.
+
+## Phase 10B production verification
+
+The production demo was verified on 2026-12-09 in Edge Chromium 158.0.4370.61, using isolated storage and synthetic subscriptions. Settings showed v0.1.0. GitHub recorded a successful Vercel deployment at 15:36 UTC for commit `6fd226a2b708bf46d5cf5ca4c0ae46117b0a719c`. A clean build of that commit matched the served HTML and all nine checked assets byte for byte, including JavaScript, CSS, Geist, and the favicon. [Production demo](https://subtrack-blue-theta.vercel.app/) · [Vercel deployment](https://vercel.com/muhammad-aditya-pratamas-projects-495abdb5/subtrack/E1xKLKcDejpnu7a6sw26fiMkR2Nx)
+
+- Direct entry and refresh worked on all five routes. Titles, description metadata, favicon, local fonts, and active navigation were verified. The deployed v0.1.0 HTML has no application-version metadata. Settings reports the live version.
+- Light, dark, and system themes persisted after refresh. Subscription creation, details, editing, and deletion passed. The browser retained data after reload.
+- The fixture yielded IDR 270,000.00 monthly and IDR 3,240,000.00 annually. The seven-day Overview, the Analytics projection through February month-end, and the selected calendar day all covered the same payments and totaled IDR 372,000.00. The full February calendar totaled IDR 420,000.00. The monthly record anchored on January 31 billed on February 29 and returned to March 31.
+- JSON export, preview without mutation, import cancellation, confirmed import, and malformed JSON rejection passed. The imported records survived reload.
+- All 20 route and viewport combinations fit at 320, 390, 768, and 1440 px. Mobile navigation worked. The smoke test recorded no page errors, failed HTTP responses, external requests, or network writes.
+- The HTML response served HSTS with `max-age=63072000; includeSubDomains; preload` and a revalidating cache policy. The sampled response omitted Content Security Policy, Referrer Policy, X-Content-Type-Options, X-Frame-Options, and Permissions Policy. Application, script, CSS, icon, and font content types were correct.
+
+**v1.0.0 release gate blocked.** The deployed commit's GitHub Actions run failed the backup-recovery focus assertion. The locally prepared v1.0.0 candidate still needs a release commit with green CI and verification of that commit in production. The v1.0.0 publication date, tag, and GitHub Release are pending. Evidence is available locally under the ignored `test-results/phase-10b/` directory. [Deployed commit CI](https://github.com/Kaezaen/subtrack/actions/runs/48332327651)
+
+## Phase 10C release remediation
+
+At the start of Phase 10C, production and `origin/main` were still on v0.1.0 commit `6fd226a2b708bf46d5cf5ca4c0ae46117b0a719c`. An annotated `v1.0.0` tag now existed both locally and on origin and pointed to that commit. The repository had no GitHub Release. The existing tag requires a separate owner decision before publication. [Existing tag](https://github.com/Kaezaen/subtrack/tree/v1.0.0)
+
+The failed CI run expected **Export backup** to have focus after retry and found **Choose backup** focused. The test could initiate retry as soon as React displayed the restore result. Radix schedules focus restoration after dialog unmount and the application defers focusing the file input to the next animation frame. The test now observes the file input regaining focus before clicking retry. It still checks the saved snapshot, removal of obsolete recovery controls, and final focus on **Export backup**. A browser run with an isolated quota failure passed this interaction. [Previous failed CI run](https://github.com/Kaezaen/subtrack/actions/runs/48332327651)
+
+- The targeted backup-recovery test passed 20 of 20 independent Vitest processes.
+- The local format, lint, type, test, build, and diff checks passed. The full suite passed 181 tests in 16 files.
+- The local production build reported v1.0.0 in Settings and HTML metadata. All five routes supported direct entry and refresh. The local preview passed theme persistence, financial and calendar checks, CRUD and lifecycle changes, backup preview and cancellation, restore after reload, raw recovery and retry, and 20 route and viewport combinations.
+
+Vercel configures `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and a Permissions Policy disabling camera, microphone, and geolocation. Subtrack has no embedded deployment requirement and uses none of those three device capabilities. The local preview served these headers during the browser checks. HSTS remains provider-managed. A local self-only CSP experiment blocked the inline theme bootstrap. CSP enforcement is deferred until the exact bootstrap can be allowed and dynamic styles, local fonts and SVG, and Blob downloads are verified under the same policy. No CSP reporting endpoint is configured.
