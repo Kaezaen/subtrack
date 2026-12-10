@@ -6,7 +6,7 @@ Subtrack is a browser-based subscription manager for tracking recurring costs, s
 
 ## Live demo
 
-[Open the production demo](https://subtrack-blue-theta.vercel.app/). Subtrack v1.0.0 passed CI and smoke testing on this production alias. The GitHub Release is pending resolution of the existing tag and owner approval. [Production verification](docs/QA.md#phase-10c-release-remediation)
+[Open the production demo](https://subtrack-blue-theta.vercel.app/) to use Subtrack v1.0.0. See the [v1.0.0 release page](https://github.com/Kaezaen/subtrack/releases/tag/v1.0.0) for publication status and the verified commit.
 
 ## Screenshots
 
@@ -75,7 +75,7 @@ Open [http://localhost:5173](http://localhost:5173), or use the address printed 
 
 ## Testing
 
-Vitest and React Testing Library cover billing recurrence, exact money, persistence and recovery, and user workflows. GitHub Actions installs from the frozen lockfile and runs formatting, lint, type checks, tests, and build. The Phase 09 [QA report](docs/QA.md) records local and cross-browser evidence, the release decision, and verification limits.
+Vitest and React Testing Library cover billing recurrence, exact money, persistence and recovery, and user workflows. GitHub Actions installs from the frozen lockfile and runs formatting, lint, type checks, tests, and build. The [QA report](docs/QA.md) records local and cross-browser evidence, production checks, and verification limits.
 
 ## Privacy and storage
 
@@ -99,7 +99,7 @@ Confirm the hosted site serves all five routes directly and on refresh. Check lo
 - [Quality assurance](docs/QA.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
-- [Draft v1.0.0 release notes](docs/RELEASE-NOTES-v1.0.0.md)
+- [v1.0.0 release notes](docs/RELEASE-NOTES-v1.0.0.md)
 
 ## License
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (publication pending)
+## 1.0.0 (2026-12-10)
 
 - Added subscription management with search, combined filters, sorting, price validation, lifecycle actions, and billing previews.
 - Added weekly, monthly, quarterly, and yearly billing schedules with month-end and leap-year handling.

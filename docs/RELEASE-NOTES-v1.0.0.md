@@ -16,13 +16,13 @@ Subtrack is a browser-based subscription manager for seeing recurring costs, tra
 
 The static React and TypeScript app derives billing dates from the original schedule and uses exact minor-unit arithmetic with rounding at the output boundary. Versioned schemas validate backups and browser data. Accessible controls, focus restoration, and reduced-motion behavior are covered by local verification.
 
-Phase 09 recorded 181 passing tests, 210 cross-browser layout checks, 3,616 deterministic recurrence cases, 160 independent monetary scenarios, and 60 schedule reconciliations. It resolved issues with next billing dates after midnight, keyboard focus after data recovery, and overflow when text was enlarged. The production build passed, and pnpm reported no known vulnerabilities at the time of the audit. [QA report](https://github.com/Kaezaen/subtrack/blob/main/docs/QA.md)
+Phase 09 recorded 181 passing tests, 210 cross-browser layout checks, 3,616 deterministic recurrence cases, 160 independent monetary scenarios, and 60 schedule reconciliations. It resolved issues with next billing dates after midnight, keyboard focus after data recovery, and overflow when text was enlarged. Phase 10C passed the backup-recovery focus regression in 20 independent runs and verified the production security headers. [QA report](https://github.com/Kaezaen/subtrack/blob/main/docs/QA.md)
 
 ## Privacy and limitations
 
-Subscription data stays in the current browser profile and origin. LocalStorage and exported JSON files are unencrypted. Clearing site data can remove records, and a backup is needed to transfer them to another profile or device. Concurrent writes use best-effort protection when Web Locks are unavailable.
+Subscription data stays in the current browser profile and origin. LocalStorage and exported JSON files are unencrypted. Clearing site data can remove records. Moving records between profiles or devices requires a manual JSON backup and restore. Cloud synchronization and in-app payment processing are outside the release scope. Exchange rates are entered manually, and subscription providers handle payments. Concurrent writes use best-effort protection when Web Locks are unavailable. [Privacy architecture](https://github.com/Kaezaen/subtrack/blob/main/docs/ARCHITECTURE.md)
 
-Phase 09 browser verification covered Edge Chromium, Firefox, and Playwright WebKit. Physical iOS Safari, screen-reader sessions, and native browser zoom are pending. Lighthouse and Semgrep were unavailable for Phase 09. Phase 10C verified the deployed v1.0.0 build in Edge Chromium, including backup recovery, mobile layouts, and production response headers. CSP enforcement remains deferred while inline theme and style compatibility is evaluated. [Production verification](QA.md#phase-10c-release-remediation)
+Phase 09 browser verification covered Edge Chromium, Firefox, and Playwright WebKit. Physical iOS Safari, screen-reader sessions, and native browser zoom remain pending. Lighthouse and Semgrep were unavailable for Phase 09. Phase 10C verified the deployed v1.0.0 build in Edge Chromium, including backup recovery, mobile layouts, and production response headers. CSP enforcement remains deferred while inline theme and style compatibility is evaluated. [Production verification](https://github.com/Kaezaen/subtrack/blob/main/docs/QA.md#phase-10c-release-remediation)
 
 ## Run locally
 
@@ -39,4 +39,4 @@ Open the local address printed by Vite. Add a subscription from Overview or Subs
 
 ## Live demo
 
-[Open the production demo](https://subtrack-blue-theta.vercel.app/). The verified live build is v1.0.0. The publication date is pending resolution of the existing tag and owner approval.
+[Open the production demo](https://subtrack-blue-theta.vercel.app/). The verified live build is v1.0.0. [Changelog](https://github.com/Kaezaen/subtrack/blob/main/CHANGELOG.md)
