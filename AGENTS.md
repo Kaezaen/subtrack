@@ -5,14 +5,15 @@ Subtrack is a privacy-first subscription manager and personal portfolio applicat
 ## Architecture and engineering
 
 - Build a client-side SPA with React, Vite, and strict TypeScript. Organize code by feature and keep pure business logic separate from UI components.
-- Persist data in browser `localStorage`. Keep the application free of backends, authentication, and external databases.
+- Keep Guest mode account-free and backed by browser `localStorage`. Guest routes and business logic work without cloud configuration.
+- Connected mode requires an explicit sign-in, account-owned storage, and separate consent before uploading Guest records. Phase 13 authorizes local Supabase development and synthetic tests. Hosted resources, deployment, and uploads require separate owner approval.
 - Prefer readable, maintainable code. Avoid premature abstraction, unnecessary dependencies, and explicit `any` unless justified.
 - Validate untrusted input with Zod. Handle relevant empty, loading, and error states.
 - Use accessible semantic HTML, keyboard-operable controls, and visible focus. Respect `prefers-reduced-motion`.
 
 ## Privacy
 
-- Keep subscription data in the browser unless the user explicitly exports it. Do not transmit it externally or add analytics, telemetry, or tracking assets.
+- Keep Guest subscription data in the browser unless the user explicitly exports it or later confirms an import to their Connected account. Connected records belong to the authenticated account. Never add analytics, telemetry, or tracking assets.
 - Never hardcode secrets or credentials. Never store financial credentials or full card numbers.
 - Prefer locally hosted fonts and icons.
 

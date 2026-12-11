@@ -1,0 +1,63 @@
+name: subtrack-phase13
+
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.12.0.006
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm db:start}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:54322:5432"
+    volumes:
+      - local-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://127.0.0.1:54321/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:?Run pnpm db:start}@db:5432/postgres
+      GOTRUE_SITE_URL: http://127.0.0.1:5173
+      GOTRUE_JWT_SECRET: ${LOCAL_JWT_SECRET:?Run pnpm db:start}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v16.6
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:?Run pnpm db:start}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_JWT_SECRET: ${LOCAL_JWT_SECRET:?Run pnpm db:start}
+  gateway:
+    image: public.ecr.aws/supabase/kong:2.8.1
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/subtrack.json
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: "off"
+      KONG_LOG_LEVEL: warn
+    ports:
+      - "127.0.0.1:54321:8000"
+    volumes:
+      - ./.temp/subtrack-gateway.json:/etc/kong/subtrack.json:ro
+    depends_on:
+      - auth
+      - rest
+
+volumes:
+  local-data:

@@ -75,6 +75,8 @@ Open [http://localhost:5173](http://localhost:5173), or use the address printed 
 
 ## Testing
 
+Guest development requires only Node.js and pnpm. To work on the optional Connected foundation, start Docker Desktop and run `pnpm db:start`. The [local database guide](docs/DATABASE.md) covers migrations, tests, generated types, and reset. The five application routes use Guest storage.
+
 Vitest and React Testing Library cover billing recurrence, exact money, persistence and recovery, and user workflows. GitHub Actions installs from the frozen lockfile and runs formatting, lint, type checks, tests, and build. The [QA report](docs/QA.md) records local and cross-browser evidence, production checks, and verification limits.
 
 ## Privacy and storage
@@ -95,6 +97,7 @@ Confirm the hosted site serves all five routes directly and on refresh. Check lo
 
 - [Product requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Connected database foundation](docs/DATABASE.md)
 - [Design system](docs/DESIGN.md)
 - [Quality assurance](docs/QA.md)
 - [Roadmap](docs/ROADMAP.md)

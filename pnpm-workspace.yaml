@@ -1,0 +1,2 @@
+patchedDependencies:
+  "@supabase/auth-js@2.120.0": patches/@supabase__auth-js@2.120.0.patch

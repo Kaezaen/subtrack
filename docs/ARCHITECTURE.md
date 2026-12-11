@@ -4,6 +4,8 @@
 
 Subtrack is a React and Vite SPA built with strict TypeScript. React Router uses browser history for five pages and an application-level not-found route. The Vercel configuration serves the static `dist/` build with a rewrite to `index.html` for nested routes. Its install and build commands use Corepack to select the pnpm release pinned in `package.json`.
 
+Guest powers all five routes. Phase 13 adds an isolated Connected data adapter under `src/infrastructure/supabase/`. It can initialize a client on demand and is exercised with synthetic local identities. The Guest routes load from the existing Zustand store and work without either Supabase environment variable. [Database foundation](DATABASE.md)
+
 Settings and Vite read the application version from `package.json`. Vite writes it to the `application-version` HTML metadata. The development build uses `1.1.0-dev.0` and the persisted snapshot still uses schema version 1.
 
 Tailwind CSS v4 uses the Vite integration. shadcn/ui supplies local Radix-based primitives with CSS variables, and Lucide React supplies icons. Vitest, jsdom, and React Testing Library cover domain and application behavior.
@@ -99,4 +101,6 @@ If a replacement or reset cannot write to storage, the results remain in the cur
 
 ## Privacy boundaries
 
-Subscription data and rates remain in the browser. LocalStorage is unencrypted and scoped to the browser origin and profile. The app has no backend, external database, live exchange-rate requests, financial processing, or telemetry. Icons and fonts are served locally.
+Guest requires no account and sends no subscription records externally. Connected requires explicit authentication, uses account-owned storage, and requires separate consent before transferring Guest records. Account-bound memory must be cleared when the account or mode changes. Phase 14 owns session integration and account deletion. Phase 15 owns import consent and orchestration.
+
+Guest subscription data and rates remain in the browser. LocalStorage is unencrypted and scoped to the browser origin and profile. Guest routes use local assets, manual rates, and local financial calculations. Phase 13's database tools and API tests run separately from the Guest application.
